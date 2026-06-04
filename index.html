@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>个人管理系统</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
 :root {
   --bg: #f7f8fa; --bg2: #ffffff; --bg3: #f0f1f3;
@@ -15,7 +17,6 @@
 }
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
-/* Sidebar */
 .sidebar { width: var(--sidebar-w); background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; }
 .sidebar-header { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); }
 .sidebar-header h1 { font-size: 18px; font-weight: 700; }
@@ -27,30 +28,31 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC'
 .nav-item .icon { font-size: 18px; width: 24px; text-align: center; }
 .nav-section { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; padding: 16px 12px 6px; font-weight: 600; }
 .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text3); }
-/* Main */
+.sidebar-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cloud-status { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text3); cursor: default; }
+.cloud-status.synced { color: var(--green); }
+.cloud-settings-btn { background: none; border: none; cursor: pointer; font-size: 16px; color: var(--text3); padding: 2px 4px; border-radius: 4px; transition: all .15s; }
+.cloud-settings-btn:hover { background: var(--bg3); color: var(--text); }
 .main { margin-left: var(--sidebar-w); flex: 1; padding: 32px 40px; max-width: 1100px; }
 .page { display: none; }
 .page.active { display: block; }
-/* Sub tabs */
 .sub-tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 0; }
 .sub-tab { padding: 8px 16px; font-size: 13px; cursor: pointer; border: none; background: none; color: var(--text2); border-bottom: 2px solid transparent; transition: all .15s; border-radius: 6px 6px 0 0; }
 .sub-tab:hover { color: var(--text); background: var(--bg3); }
 .sub-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 .sub-page { display: none; }
 .sub-page.active { display: block; }
-/* Cards */
 .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow); }
 .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .card-header h3 { font-size: 16px; font-weight: 600; }
 .card-header .badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 500; }
+.card-header-actions { display: flex; gap: 6px; align-items: center; }
 .badge-green { background: #dcfce7; color: #166534; }
 .badge-yellow { background: #fef3c7; color: #92400e; }
 .badge-red { background: #fee2e2; color: #991b1b; }
 .badge-blue { background: #dbeafe; color: #1e40af; }
-/* Page titles */
 .page-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
 .page-desc { font-size: 14px; color: var(--text2); margin-bottom: 28px; }
-/* Tables */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th { text-align: left; padding: 10px 12px; font-weight: 600; color: var(--text2); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid var(--border); white-space: nowrap; }
@@ -58,7 +60,6 @@ td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
 tr:last-child td { border-bottom: none; }
 tr:hover td { background: var(--bg); }
 td[contenteditable="true"]:focus { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; background: #fff; }
-/* Buttons */
 .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--bg2); color: var(--text); transition: all .15s; }
 .btn:hover { background: var(--bg3); box-shadow: var(--shadow); }
 .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -66,7 +67,8 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--accent); outline-off
 .btn-sm { padding: 4px 10px; font-size: 12px; }
 .btn-danger { color: var(--red); }
 .btn-danger:hover { background: #fee2e2; }
-/* Progress */
+.btn-note { padding: 4px 8px; font-size: 11px; background: none; border: 1px dashed var(--border); color: var(--text3); border-radius: 6px; cursor: pointer; transition: all .15s; }
+.btn-note:hover { border-color: var(--accent); color: var(--accent); background: rgba(99,102,241,.05); }
 .progress-bar { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; min-width: 100px; }
 .progress-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
 .progress-fill.green { background: var(--green); }
@@ -74,19 +76,16 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--accent); outline-off
 .progress-fill.yellow { background: var(--yellow); }
 .progress-fill.red { background: var(--red); }
 .progress-fill.accent { background: var(--accent); }
-/* Stats row */
 .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
 .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; text-align: center; }
 .stat-card .stat-value { font-size: 28px; font-weight: 700; color: var(--accent); }
 .stat-card .stat-label { font-size: 12px; color: var(--text3); margin-top: 4px; }
-/* Skill tree */
 .skill-item { margin-bottom: 14px; }
 .skill-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
 .skill-name { font-size: 13px; font-weight: 500; }
 .skill-level { font-size: 12px; color: var(--text3); }
 .skill-bar { height: 10px; background: var(--bg3); border-radius: 5px; overflow: hidden; cursor: pointer; position: relative; }
 .skill-fill { height: 100%; border-radius: 5px; transition: width .3s; }
-/* Habit grid */
 .habit-grid { display: grid; grid-template-columns: 120px repeat(31, 1fr); gap: 2px; font-size: 10px; }
 .habit-label { padding: 4px; font-weight: 500; display: flex; align-items: center; }
 .habit-cell { width: 100%; aspect-ratio: 1; border-radius: 3px; cursor: pointer; transition: all .15s; }
@@ -94,7 +93,6 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--accent); outline-off
 .habit-cell.done { background: var(--green); }
 .habit-cell.miss { background: #fee2e2; }
 .habit-day-header { text-align: center; font-size: 9px; color: var(--text3); padding: 2px; }
-/* Modal */
 .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 1000; justify-content: center; align-items: center; }
 .modal-overlay.show { display: flex; }
 .modal { background: var(--bg2); border-radius: 12px; padding: 28px; width: 90%; max-width: 500px; box-shadow: var(--shadow2); max-height: 80vh; overflow-y: auto; }
@@ -104,14 +102,12 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--accent); outline-off
 .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; font-family: inherit; }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-/* Chart placeholder */
 .chart-container { width: 100%; height: 200px; position: relative; }
 .mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 120px; padding: 8px 0; }
 .mini-bar { flex: 1; background: var(--accent); border-radius: 4px 4px 0 0; min-width: 20px; transition: height .3s; position: relative; cursor: pointer; }
 .mini-bar:hover { opacity: .8; }
 .mini-bar .bar-label { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--text3); white-space: nowrap; }
 .mini-bar .bar-value { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--text2); font-weight: 600; white-space: nowrap; }
-/* Donut */
 .donut-wrap { display: flex; gap: 24px; align-items: center; }
 .donut-chart { width: 140px; height: 140px; border-radius: 50%; position: relative; flex-shrink: 0; }
 .donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 80px; height: 80px; background: var(--bg2); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column; }
@@ -120,21 +116,17 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--accent); outline-off
 .legend { display: flex; flex-direction: column; gap: 8px; }
 .legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-/* Review template */
 .review-section { background: var(--bg); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
 .review-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--accent); }
 .review-section textarea { width: 100%; min-height: 60px; border: none; background: transparent; font-size: 13px; font-family: inherit; resize: vertical; line-height: 1.6; }
 .review-section textarea:focus { outline: none; }
-/* Empty state */
 .empty-state { text-align: center; padding: 40px; color: var(--text3); }
 .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
 .empty-state p { font-size: 14px; }
-/* Tag */
 .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
 .tag-high { background: #fee2e2; color: #991b1b; }
 .tag-mid { background: #fef3c7; color: #92400e; }
 .tag-low { background: #dbeafe; color: #1e40af; }
-/* Responsive */
 @media (max-width: 768px) {
   .sidebar { width: 60px; }
   .sidebar-header h1, .sidebar-header p, .nav-item span:not(.icon), .nav-section, .sidebar-footer { display: none; }
@@ -145,6 +137,60 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--accent); outline-off
 @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
 select { cursor: pointer; }
+.docs-search-bar { width: 100%; padding: 10px 16px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; margin-bottom: 20px; background: var(--bg2); }
+.docs-search-bar:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+.docs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.doc-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; cursor: pointer; transition: all .2s; box-shadow: var(--shadow); position: relative; }
+.doc-card:hover { box-shadow: var(--shadow2); border-color: var(--accent2); transform: translateY(-2px); }
+.doc-card-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+.doc-card-preview { font-size: 12px; color: var(--text3); line-height: 1.6; max-height: 60px; overflow: hidden; margin-bottom: 12px; word-break: break-all; }
+.doc-card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text3); }
+.doc-card-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; }
+.doc-tag-growth { background: #dcfce7; color: #166534; }
+.doc-tag-finance { background: #fef3c7; color: #92400e; }
+.doc-tag-work { background: #dbeafe; color: #1e40af; }
+.doc-tag-life { background: #fce7f3; color: #9d174d; }
+.doc-tag-general { background: var(--bg3); color: var(--text2); }
+.doc-card-delete { position: absolute; top: 10px; right: 10px; background: none; border: none; cursor: pointer; font-size: 14px; color: var(--text3); opacity: 0; transition: opacity .15s; padding: 2px 6px; border-radius: 4px; }
+.doc-card:hover .doc-card-delete { opacity: 1; }
+.doc-card-delete:hover { color: var(--red); background: #fee2e2; }
+.doc-editor-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; min-height: 500px; background: var(--bg2); box-shadow: var(--shadow); }
+.doc-editor-left { display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+.doc-editor-toolbar { display: flex; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg); align-items: center; flex-wrap: wrap; }
+.doc-editor-toolbar input { flex: 1; min-width: 200px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; font-weight: 600; font-family: inherit; }
+.doc-editor-toolbar input:focus { outline: none; border-color: var(--accent); }
+.doc-editor-toolbar select { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-family: inherit; }
+.doc-editor-textarea { flex: 1; width: 100%; border: none; padding: 20px; font-size: 14px; font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; line-height: 1.8; resize: none; background: var(--bg2); }
+.doc-editor-textarea:focus { outline: none; }
+.doc-editor-right { padding: 20px; overflow-y: auto; font-size: 14px; line-height: 1.8; }
+.doc-editor-right h1 { font-size: 24px; margin: 16px 0 8px; font-weight: 700; }
+.doc-editor-right h2 { font-size: 20px; margin: 14px 0 6px; font-weight: 600; }
+.doc-editor-right h3 { font-size: 17px; margin: 12px 0 4px; font-weight: 600; }
+.doc-editor-right h4 { font-size: 15px; margin: 10px 0 4px; font-weight: 600; }
+.doc-editor-right p { margin: 8px 0; }
+.doc-editor-right strong { font-weight: 700; }
+.doc-editor-right em { font-style: italic; }
+.doc-editor-right ul, .doc-editor-right ol { padding-left: 24px; margin: 8px 0; }
+.doc-editor-right li { margin: 4px 0; }
+.doc-editor-right code { background: var(--bg3); padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; }
+.doc-editor-right pre { background: #1e1e2e; color: #cdd6f4; padding: 16px; border-radius: 8px; overflow-x: auto; margin: 12px 0; font-size: 13px; line-height: 1.6; }
+.doc-editor-right pre code { background: none; padding: 0; color: inherit; }
+.doc-editor-right blockquote { border-left: 3px solid var(--accent); padding: 8px 16px; margin: 12px 0; background: rgba(99,102,241,.04); border-radius: 0 8px 8px 0; color: var(--text2); }
+.doc-editor-right a { color: var(--accent); text-decoration: underline; }
+.doc-editor-right hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+.doc-editor-label { font-size: 11px; color: var(--text3); padding: 0 4px; }
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast { padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; background: var(--bg2); border: 1px solid var(--border); box-shadow: var(--shadow2); animation: toastIn .3s ease; display: flex; align-items: center; gap: 8px; }
+.toast.syncing { border-color: var(--accent); color: var(--accent); }
+.toast.synced { border-color: var(--green); color: var(--green); }
+.toast.error { border-color: var(--red); color: var(--red); }
+@keyframes toastIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+.firebase-help { background: var(--bg); border-radius: 8px; padding: 14px; margin-bottom: 16px; font-size: 12px; color: var(--text2); line-height: 1.8; }
+.firebase-help strong { color: var(--text); }
+.firebase-help a { color: var(--accent); text-decoration: underline; }
+.firebase-status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; }
+.firebase-status-dot.on { background: var(--green); }
+.firebase-status-dot.off { background: var(--text3); }
 </style>
 </head>
 <body>
@@ -162,38 +208,33 @@ select { cursor: pointer; }
     <div class="nav-item" data-page="finance"><span class="icon">💰</span><span>财产管理</span></div>
     <div class="nav-item" data-page="work"><span class="icon">💼</span><span>工作管理</span></div>
     <div class="nav-item" data-page="life"><span class="icon">🏠</span><span>生活管理</span></div>
+    <div class="nav-item" data-page="docs"><span class="icon">📝</span><span>文档笔记</span></div>
   </div>
-  <div class="sidebar-footer">数据自动保存在本地浏览器中</div>
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-row">
+      <div class="cloud-status" id="cloud-status" title="数据保存在本地">
+        <span class="firebase-status-dot off" id="cloud-dot"></span>
+        <span id="cloud-label">💾 本地存储</span>
+      </div>
+      <div style="display:flex;gap:4px;align-items:center;">
+        <button class="cloud-settings-btn" onclick="openCloudSettings()" title="云同步设置">⚙️</button>
+      </div>
+    </div>
+    <div style="margin-top:6px;font-size:10px;">数据自动保存在本地浏览器中</div>
+  </div>
 </nav>
-
 <div class="main">
-
-<!-- ==================== DASHBOARD ==================== -->
 <div class="page active" id="page-dashboard">
   <h2 class="page-title">仪表盘</h2>
   <p class="page-desc">一览你的核心指标，快速掌握全局状态</p>
   <div class="stats-row" id="dashboard-stats"></div>
   <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
-    <div class="card">
-      <div class="card-header"><h3>本月习惯完成率</h3></div>
-      <div id="dash-habits"></div>
-    </div>
-    <div class="card">
-      <div class="card-header"><h3>OKR 进度概览</h3></div>
-      <div id="dash-okr"></div>
-    </div>
-    <div class="card">
-      <div class="card-header"><h3>近期任务</h3></div>
-      <div id="dash-tasks"></div>
-    </div>
-    <div class="card">
-      <div class="card-header"><h3>本月收支</h3></div>
-      <div id="dash-finance"></div>
-    </div>
+    <div class="card"><div class="card-header"><h3>本月习惯完成率</h3></div><div id="dash-habits"></div></div>
+    <div class="card"><div class="card-header"><h3>OKR 进度概览</h3></div><div id="dash-okr"></div></div>
+    <div class="card"><div class="card-header"><h3>近期任务</h3></div><div id="dash-tasks"></div></div>
+    <div class="card"><div class="card-header"><h3>本月收支</h3></div><div id="dash-finance"></div></div>
   </div>
 </div>
-
-<!-- ==================== GROWTH ==================== -->
 <div class="page" id="page-growth">
   <h2 class="page-title">🌱 个人成长</h2>
   <p class="page-desc">持续进化，成为更好的自己</p>
@@ -212,8 +253,6 @@ select { cursor: pointer; }
   <div class="sub-page" id="sub-growth-skills"></div>
   <div class="sub-page" id="sub-growth-review"></div>
 </div>
-
-<!-- ==================== FINANCE ==================== -->
 <div class="page" id="page-finance">
   <h2 class="page-title">💰 财产管理</h2>
   <p class="page-desc">让钱为你工作</p>
@@ -230,8 +269,6 @@ select { cursor: pointer; }
   <div class="sub-page" id="sub-fin-invest"></div>
   <div class="sub-page" id="sub-fin-bills"></div>
 </div>
-
-<!-- ==================== WORK ==================== -->
 <div class="page" id="page-work">
   <h2 class="page-title">💼 工作管理</h2>
   <p class="page-desc">高效产出，价值最大化</p>
@@ -248,8 +285,6 @@ select { cursor: pointer; }
   <div class="sub-page" id="sub-work-meetings"></div>
   <div class="sub-page" id="sub-work-review"></div>
 </div>
-
-<!-- ==================== LIFE ==================== -->
 <div class="page" id="page-life">
   <h2 class="page-title">🏠 生活管理</h2>
   <p class="page-desc">健康平衡，享受当下</p>
@@ -268,17 +303,23 @@ select { cursor: pointer; }
   <div class="sub-page" id="sub-life-travel"></div>
   <div class="sub-page" id="sub-life-ritual"></div>
 </div>
-
-</div><!-- /main -->
-
-<!-- Modal -->
-<div class="modal-overlay" id="modal-overlay">
-  <div class="modal" id="modal-content"></div>
+<div class="page" id="page-docs">
+  <h2 class="page-title">📝 文档笔记</h2>
+  <p class="page-desc">记录想法、整理知识、随时回顾</p>
+  <div class="sub-tabs">
+    <button class="sub-tab active" data-sub="docs-all">所有文档</button>
+    <button class="sub-tab" data-sub="docs-new">新建文档</button>
+  </div>
+  <div class="sub-page active" id="sub-docs-all"></div>
+  <div class="sub-page" id="sub-docs-new"></div>
 </div>
+</div>
+<div class="modal-overlay" id="modal-overlay"><div class="modal" id="modal-content"></div></div>
+<div class="toast-container" id="toast-container"></div>
 
 <script>
 // ============ STATE MANAGEMENT ============
-const DEFAULT = {
+var DEFAULT = {
   goals: [
     { id:1, name:'掌握数据分析技能', metric:'完成3个实战项目', deadline:'2026-12-31', progress:30, status:'进行中' },
     { id:2, name:'阅读24本书', metric:'每月2本，输出笔记', deadline:'2026-12-31', progress:40, status:'进行中' },
@@ -300,7 +341,7 @@ const DEFAULT = {
     { id:1, name:'早起(7:00前)', freq:'每日', streak:12, days:{1:1,2:1,3:0,4:1,5:1} },
     { id:2, name:'阅读30分钟', freq:'每日', streak:5, days:{1:1,2:0,3:1,4:1,5:1} },
     { id:3, name:'运动', freq:'每周4次', streak:0, days:{1:1,2:1,3:0,4:1,5:0} },
-    { id:4, name:'冥想', freq:'每日', streak:3, days:{1:0,2:1,3:1,4:1,5:0} },
+    { id:4, name:'冒想', freq:'每日', streak:3, days:{1:0,2:1,3:1,4:1,5:0} },
     { id:5, name:'写日记', freq:'每日', streak:8, days:{1:1,2:1,3:1,4:1,5:1} },
   ],
   books: [
@@ -421,821 +462,606 @@ const DEFAULT = {
     { id:3, dest:'新西兰', time:'2026-12', days:10, budget:20000, status:'构想中', note:'年末奖励' },
   ],
   rituals: [
-    { id:1, name:'晨间仪式', time:'7:00-7:30', content:'冥想 → 拉伸 → 规划今日重点' },
+    { id:1, name:'晨间仪式', time:'7:00-7:30', content:'冒想 \u2192 拉伸 \u2192 规划今日重点' },
     { id:2, name:'午间充电', time:'12:30-13:00', content:'散步或短暂午休' },
-    { id:3, name:'晚间回顾', time:'22:00-22:30', content:'日记 → 阅读 → 准备入睡' },
+    { id:3, name:'晚间回顾', time:'22:00-22:30', content:'日记 \u2192 阅读 \u2192 准备入睡' },
+  ],
+  docs: [
+    { id:1001, title:'2026年度个人发展计划', content:'# 2026年度个人发展计划\n\n## 核心目标\n\n今年聚焦三件事\uff1a\n\n1. **数据分析能力** - 从基础到实战\n2. **英语能力提升** - 达到流利日常对话\n3. **阅读习惯** - 每月2本书，输出笔记\n\n## 学习资源\n\n- Coursera数据分析专项课程\n- 《利用Python进行数据分析》\n- 每日英语听力APP\n\n> 关键原则：不追求完美，追求持续。\n\n```\n每日时间分配\uff1a\n07:00-07:30 晨间仪式\n21:00-22:00 数据分析学习\n22:00-22:30 阅读\n```', moduleTag:'个人成长', createdAt:'2026-01-15T08:00:00Z', updatedAt:'2026-06-01T10:30:00Z' },
+    { id:1002, title:'投资组合策略笔记', content:'# 投资组合策略笔记\n\n## 当前配置\n\n我的投资组合采用**核心-卫星**策略\uff1a\n\n- **核心仓位(70%)**: 沪深300ETF + 标普500ETF\n- **卫星仓位(30%)**: 中证500ETF\n\n## 定投纪律\n\n1. 每月固定日期投入\n2. 不追涨杀跌\n3. 每季度review一次\n\n> 投资最重要的是纪律和耐心。', moduleTag:'财产管理', createdAt:'2026-03-10T14:00:00Z', updatedAt:'2026-05-20T09:15:00Z' },
+    { id:1003, title:'周会效率提升方案', content:'# 周会效率提升方案\n\n## 问题\n\n- 时间过长\n- 讨论偏离主题\n- Action items跟进不到位\n\n## 改进方案\n\n### 会前准备\n- 提前24小时发出议程\n\n### 会中控制\n- 设定**30分钟**硬上限\n\n### 会后跟进\n- 5分钟内发出会议纪要\n\n```\n本周进展\uff1a[简要]\n遇到的阻塞\uff1a[如有]\n下周计划\uff1a[重点]\n```', moduleTag:'工作管理', createdAt:'2026-05-05T11:00:00Z', updatedAt:'2026-06-02T16:45:00Z' },
   ],
 };
 
 function loadState() {
   try {
-    const s = localStorage.getItem('pms_data');
-    return s ? JSON.parse(s) : JSON.parse(JSON.stringify(DEFAULT));
-  } catch { return JSON.parse(JSON.stringify(DEFAULT)); }
+    var s = localStorage.getItem('pms_data');
+    if (s) {
+      var parsed = JSON.parse(s);
+      if (!parsed.docs) parsed.docs = JSON.parse(JSON.stringify(DEFAULT.docs));
+      return parsed;
+    }
+    return JSON.parse(JSON.stringify(DEFAULT));
+  } catch(e) { return JSON.parse(JSON.stringify(DEFAULT)); }
 }
-function saveState() { localStorage.setItem('pms_data', JSON.stringify(S)); }
-let S = loadState();
+function saveState() {
+  localStorage.setItem('pms_data', JSON.stringify(S));
+  debouncedCloudSync();
+}
+var S = loadState();
 function uid() { return Date.now() + Math.random(); }
 
+// ============ FIREBASE CLOUD SYNC ============
+var firebaseApp = null;
+var firebaseDb = null;
+var cloudSyncTimer = null;
+var isCloudConfigured = false;
+
+function initFirebase() {
+  try {
+    var cfgStr = localStorage.getItem('pms_firebase_config');
+    if (!cfgStr) { isCloudConfigured = false; updateCloudUI(); return; }
+    var cfg = JSON.parse(cfgStr);
+    if (!cfg.apiKey || !cfg.projectId || !cfg.appId) { isCloudConfigured = false; updateCloudUI(); return; }
+    if (firebaseApp) { try { firebaseApp.delete(); } catch(e) {} firebaseApp = null; firebaseDb = null; }
+    firebaseApp = firebase.initializeApp(cfg);
+    firebaseDb = firebase.firestore();
+    isCloudConfigured = true;
+    updateCloudUI();
+    loadFromCloud();
+  } catch(e) { console.warn('Firebase init failed:', e); isCloudConfigured = false; updateCloudUI(); }
+}
+function updateCloudUI() {
+  var dot = document.getElementById('cloud-dot');
+  var label = document.getElementById('cloud-label');
+  var status = document.getElementById('cloud-status');
+  if (isCloudConfigured) {
+    dot.className = 'firebase-status-dot on';
+    label.textContent = '\u2601\ufe0f \u5df2\u540c\u6b65';
+    status.className = 'cloud-status synced';
+    status.title = 'Firebase \u4e91\u540c\u6b65\u5df2\u542f\u7528';
+  } else {
+    dot.className = 'firebase-status-dot off';
+    label.textContent = '\ud83d\udcbe \u672c\u5730\u5b58\u50a8';
+    status.className = 'cloud-status';
+    status.title = '\u6570\u636e\u4fdd\u5b58\u5728\u672c\u5730';
+  }
+}
+function debouncedCloudSync() {
+  if (!isCloudConfigured) return;
+  if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(function() { syncToCloud(); }, 2000);
+}
+function syncToCloud() {
+  if (!isCloudConfigured || !firebaseDb) return;
+  showToast('syncing', '\u2601\ufe0f \u540c\u6b65\u4e2d...');
+  firebaseDb.collection('pms_data').doc('main').set({
+    data: JSON.parse(JSON.stringify(S)),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function() {
+    removeToasts(); showToast('synced', '\u2713 \u5df2\u540c\u6b65'); setTimeout(removeToasts, 2000);
+  }).catch(function(err) {
+    console.warn('Cloud sync error:', err); removeToasts(); showToast('error', '\u2717 \u540c\u6b65\u5931\u8d25'); setTimeout(removeToasts, 3000);
+  });
+}
+function loadFromCloud() {
+  if (!isCloudConfigured || !firebaseDb) return;
+  firebaseDb.collection('pms_data').doc('main').get().then(function(doc) {
+    if (doc.exists && doc.data().data) {
+      var cloudData = doc.data().data;
+      var merged = Object.assign({}, S, cloudData);
+      if (!merged.docs || !merged.docs.length) merged.docs = S.docs || DEFAULT.docs;
+      S = merged;
+      localStorage.setItem('pms_data', JSON.stringify(S));
+      var activeNav = document.querySelector('.nav-item.active');
+      if (activeNav) renderPage(activeNav.dataset.page);
+    }
+  }).catch(function(err) { console.warn('Cloud load failed:', err); });
+}
+function openCloudSettings() {
+  var cfgStr = localStorage.getItem('pms_firebase_config');
+  var cfg = { apiKey:'', authDomain:'', projectId:'', appId:'' };
+  if (cfgStr) { try { cfg = JSON.parse(cfgStr); } catch(e) {} }
+  showModal('<h3>\u2601\ufe0f \u4e91\u540c\u6b65\u8bbe\u7f6e</h3>' +
+    '<div class="firebase-help"><strong>\u5982\u4f55\u83b7\u53d6 Firebase \u914d\u7f6e\uff1f</strong><br>' +
+    '1. \u8bbf\u95ee <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a><br>' +
+    '2. \u521b\u5efa\u4e00\u4e2a\u65b0\u9879\u76ee\uff08\u6216\u9009\u62e9\u5df2\u6709\u9879\u76ee\uff09<br>' +
+    '3. \u70b9\u51fb\u201c\u6dfb\u52a0\u5e94\u7528\u201d \u2192 \u9009\u62e9 Web \u5e94\u7528 (&lt;/&gt;)<br>' +
+    '4. \u590d\u5236\u914d\u7f6e\u4fe1\u606f\u4e2d\u7684\u5bf9\u5e94\u5b57\u6bb5\u586b\u5165\u4e0b\u65b9<br>' +
+    '5. \u5728 Firestore Database \u4e2d\u521b\u5efa\u6570\u636e\u5e93\uff08\u9009\u62e9\u6d4b\u8bd5\u6a21\u5f0f\u5373\u53ef\uff09</div>' +
+    '<div class="form-group"><label>API Key</label><input id="fb-apiKey" value="' + (cfg.apiKey||'') + '" placeholder="AIzaSy..."></div>' +
+    '<div class="form-group"><label>Auth Domain</label><input id="fb-authDomain" value="' + (cfg.authDomain||'') + '" placeholder="your-project.firebaseapp.com"></div>' +
+    '<div class="form-group"><label>Project ID</label><input id="fb-projectId" value="' + (cfg.projectId||'') + '" placeholder="your-project-id"></div>' +
+    '<div class="form-group"><label>App ID</label><input id="fb-appId" value="' + (cfg.appId||'') + '" placeholder="1:123456789:web:abcdef"></div>' +
+    '<div class="modal-actions"><button class="btn btn-danger" onclick="clearFirebaseConfig()" style="margin-right:auto">\u6e05\u9664\u914d\u7f6e</button>' +
+    '<button class="btn" onclick="closeModal()">\u53d6\u6d88</button>' +
+    '<button class="btn btn-primary" onclick="saveFirebaseConfig()">\u4fdd\u5b58\u5e76\u8fde\u63a5</button></div>');
+}
+function saveFirebaseConfig() {
+  var cfg = { apiKey: document.getElementById('fb-apiKey').value.trim(), authDomain: document.getElementById('fb-authDomain').value.trim(), projectId: document.getElementById('fb-projectId').value.trim(), appId: document.getElementById('fb-appId').value.trim() };
+  if (!cfg.apiKey || !cfg.projectId || !cfg.appId) { alert('\u8bf7\u81f3\u5c11\u586b\u5199 API Key\u3001Project ID \u548c App ID'); return; }
+  localStorage.setItem('pms_firebase_config', JSON.stringify(cfg));
+  closeModal(); initFirebase();
+  if (isCloudConfigured) { showToast('synced', '\u2713 Firebase \u5df2\u8fde\u63a5'); setTimeout(removeToasts, 2500); }
+}
+function clearFirebaseConfig() {
+  localStorage.removeItem('pms_firebase_config');
+  if (firebaseApp) { try { firebaseApp.delete(); } catch(e) {} firebaseApp = null; firebaseDb = null; }
+  isCloudConfigured = false; updateCloudUI(); closeModal();
+  showToast('synced', '\u5df2\u5207\u6362\u4e3a\u672c\u5730\u5b58\u50a8'); setTimeout(removeToasts, 2000);
+}
+function showToast(type, msg) {
+  var container = document.getElementById('toast-container');
+  var el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg; container.appendChild(el);
+}
+function removeToasts() { document.getElementById('toast-container').innerHTML = ''; }
+
 // ============ NAVIGATION ============
-document.querySelectorAll('.nav-item').forEach(el => {
-  el.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+document.querySelectorAll('.nav-item').forEach(function(el) {
+  el.addEventListener('click', function() {
+    document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
     el.classList.add('active');
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    const page = document.getElementById('page-' + el.dataset.page);
-    page.classList.add('active');
-    page.classList.add('fade-in');
-    setTimeout(() => page.classList.remove('fade-in'), 300);
+    document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+    var page = document.getElementById('page-' + el.dataset.page);
+    page.classList.add('active'); page.classList.add('fade-in');
+    setTimeout(function() { page.classList.remove('fade-in'); }, 300);
     renderPage(el.dataset.page);
   });
 });
-
-document.addEventListener('click', e => {
+document.addEventListener('click', function(e) {
   if (e.target.classList.contains('sub-tab')) {
-    const tabs = e.target.closest('.sub-tabs');
-    tabs.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+    var tabs = e.target.closest('.sub-tabs');
+    tabs.querySelectorAll('.sub-tab').forEach(function(t) { t.classList.remove('active'); });
     e.target.classList.add('active');
-    const page = e.target.closest('.page');
-    page.querySelectorAll('.sub-page').forEach(p => p.classList.remove('active'));
+    var page = e.target.closest('.page');
+    page.querySelectorAll('.sub-page').forEach(function(p) { p.classList.remove('active'); });
     document.getElementById('sub-' + e.target.dataset.sub).classList.add('active');
   }
 });
-
-// ============ MODAL ============
-function showModal(html) {
-  document.getElementById('modal-content').innerHTML = html;
-  document.getElementById('modal-overlay').classList.add('show');
-}
+function showModal(html) { document.getElementById('modal-content').innerHTML = html; document.getElementById('modal-overlay').classList.add('show'); }
 function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
-document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('modal-overlay').addEventListener('click', function(e) { if (e.target === e.currentTarget) closeModal(); });
 
 // ============ HELPERS ============
 function pColor(p) { return p >= 70 ? 'green' : p >= 40 ? 'blue' : p >= 20 ? 'yellow' : 'red'; }
 function statusBadge(s) {
-  const m = {'进行中':'green','待启动':'yellow','已完成':'blue','已读':'green','在读':'yellow','待读':'blue','受阻':'red','等待中':'yellow'};
-  return `<span class="badge badge-${m[s]||'blue'}">${s}</span>`;
+  var m = {'进行中':'green','待启动':'yellow','已完成':'blue','已读':'green','在读':'yellow','待读':'blue','受阻':'red','等待中':'yellow','计划中':'yellow','构想中':'blue'};
+  return '<span class="badge badge-' + (m[s]||'blue') + '">' + s + '</span>';
 }
-function riskTag(r) {
-  const m = {'高':'high','中':'mid','低':'low'};
-  return `<span class="tag tag-${m[r]||'low'}">${r}</span>`;
-}
-function priorityTag(p) {
-  const m = {'高':'high','中':'mid','低':'low'};
-  return `<span class="tag tag-${m[p]||'low'}">${p}</span>`;
-}
+function riskTag(r) { var m = {'高':'high','中':'mid','低':'low'}; return '<span class="tag tag-' + (m[r]||'low') + '">' + r + '</span>'; }
+function priorityTag(p) { var m = {'高':'high','中':'mid','低':'low'}; return '<span class="tag tag-' + (m[p]||'low') + '">' + p + '</span>'; }
 function stars(n) { return '★'.repeat(n) + '☆'.repeat(5-n); }
 function money(n) { return '¥' + Number(n).toLocaleString(); }
 
+// ============ MARKDOWN RENDERER ============
+function renderMarkdown(md) {
+  if (!md) return '<p style="color:var(--text3)">开始在左侧编辑，这里会实时显示预览...</p>';
+  var html = md;
+  html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, function(m, lang, code) { return '<pre><code>' + code.trim() + '</code></pre>'; });
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  html = html.replace(/^#### (.+)$/gm, '<h4>$1</h4>');
+  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  html = html.replace(/^---$/gm, '<hr>');
+  html = html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+  html = html.replace(/^- (.+)$/gm, '<li>$1</li>');
+  html = html.replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>');
+  html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+  html = html.replace(/^(?!<[hupbol]|<\/|<li|<hr|<block|<pre)(.*\S.*)$/gm, '<p>$1</p>');
+  html = html.replace(/<\/blockquote>\s*<blockquote>/g, '<br>');
+  return html;
+}
+
 // ============ RENDER FUNCTIONS ============
 function renderPage(page) {
-  const renderers = { dashboard: renderDashboard, growth: renderGrowth, finance: renderFinance, work: renderWork, life: renderLife };
+  var renderers = { dashboard: renderDashboard, growth: renderGrowth, finance: renderFinance, work: renderWork, life: renderLife, docs: renderDocs };
   if (renderers[page]) renderers[page]();
 }
 
 // ---- DASHBOARD ----
 function renderDashboard() {
-  const totalAsset = S.assets.reduce((s,a) => s+a.amount, 0);
-  const totalIncome = S.income.filter(i=>i.type==='收入').reduce((s,i)=>s+i.amount,0);
-  const totalExpense = S.income.filter(i=>i.type==='支出').reduce((s,i)=>s+i.amount,0);
-  const tasksDone = S.tasks.filter(t=>t.done).length;
-  const habitsAvg = S.habits.length ? Math.round(S.habits.reduce((s,h) => { const d = Object.values(h.days); return s + d.filter(v=>v).length/Math.max(d.length,1)*100; },0)/S.habits.length) : 0;
-  document.getElementById('dashboard-stats').innerHTML = `
-    <div class="stat-card"><div class="stat-value">${money(totalAsset)}</div><div class="stat-label">总资产</div></div>
-    <div class="stat-card"><div class="stat-value">${money(totalIncome-totalExpense)}</div><div class="stat-label">本月结余</div></div>
-    <div class="stat-card"><div class="stat-value">${tasksDone}/${S.tasks.length}</div><div class="stat-label">任务完成</div></div>
-    <div class="stat-card"><div class="stat-value">${habitsAvg}%</div><div class="stat-label">习惯完成率</div></div>
-  `;
-  // habits
-  let hh = '';
-  S.habits.forEach(h => {
-    const d = Object.values(h.days); const done = d.filter(v=>v).length; const pct = Math.round(done/Math.max(d.length,1)*100);
-    hh += `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span style="width:100px;font-size:13px">${h.name}</span><div class="progress-bar" style="flex:1"><div class="progress-fill ${pColor(pct)}" style="width:${pct}%"></div></div><span style="font-size:12px;color:var(--text2)">${pct}%</span></div>`;
+  var totalAsset = S.assets.reduce(function(s,a) { return s+a.amount; }, 0);
+  var totalIncome = S.income.filter(function(i){return i.type==='收入';}).reduce(function(s,i){return s+i.amount;},0);
+  var totalExpense = S.income.filter(function(i){return i.type==='支出';}).reduce(function(s,i){return s+i.amount;},0);
+  var tasksDone = S.tasks.filter(function(t){return t.done;}).length;
+  var habitsAvg = S.habits.length ? Math.round(S.habits.reduce(function(s,h) { var d = Object.values(h.days); return s + d.filter(function(v){return v;}).length/Math.max(d.length,1)*100; },0)/S.habits.length) : 0;
+  var docsCount = (S.docs || []).length;
+  document.getElementById('dashboard-stats').innerHTML =
+    '<div class="stat-card"><div class="stat-value">' + money(totalAsset) + '</div><div class="stat-label">总资产</div></div>' +
+    '<div class="stat-card"><div class="stat-value">' + money(totalIncome-totalExpense) + '</div><div class="stat-label">本月结余</div></div>' +
+    '<div class="stat-card"><div class="stat-value">' + tasksDone + '/' + S.tasks.length + '</div><div class="stat-label">任务完成</div></div>' +
+    '<div class="stat-card"><div class="stat-value">' + habitsAvg + '%</div><div class="stat-label">习惯完成率</div></div>' +
+    '<div class="stat-card"><div class="stat-value">' + docsCount + '</div><div class="stat-label">文档笔记</div></div>';
+  var hh = '';
+  S.habits.forEach(function(h) {
+    var d = Object.values(h.days); var done = d.filter(function(v){return v;}).length; var pct = Math.round(done/Math.max(d.length,1)*100);
+    hh += '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span style="width:100px;font-size:13px">' + h.name + '</span><div class="progress-bar" style="flex:1"><div class="progress-fill ' + pColor(pct) + '" style="width:' + pct + '%"></div></div><span style="font-size:12px;color:var(--text2)">' + pct + '%</span></div>';
   });
   document.getElementById('dash-habits').innerHTML = hh || '<div class="empty-state"><p>暂无习惯数据</p></div>';
-  // okr
-  let ok = '';
-  S.okrs.forEach(o => {
-    o.krs.forEach(kr => {
-      const pct = Math.min(Math.round(kr.current/kr.target*100),100);
-      ok += `<div style="margin-bottom:8px"><div style="font-size:12px;margin-bottom:4px">${kr.name}</div><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="progress-fill accent" style="width:${pct}%"></div></div><span style="font-size:11px;color:var(--text3)">${pct}%</span></div></div>`;
-    });
-  });
+  var ok = '';
+  S.okrs.forEach(function(o) { o.krs.forEach(function(kr) {
+    var pct = Math.min(Math.round(kr.current/kr.target*100),100);
+    ok += '<div style="margin-bottom:8px"><div style="font-size:12px;margin-bottom:4px">' + kr.name + '</div><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="progress-fill accent" style="width:' + pct + '%"></div></div><span style="font-size:11px;color:var(--text3)">' + pct + '%</span></div></div>';
+  }); });
   document.getElementById('dash-okr').innerHTML = ok || '<div class="empty-state"><p>暂无OKR数据</p></div>';
-  // tasks
-  let tk = '';
-  S.tasks.slice(0,5).forEach(t => {
-    tk += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${t.id})"><span style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--text3)':''}">${t.name}</span>${priorityTag(t.priority)}</div>`;
+  var tk = '';
+  S.tasks.slice(0,5).forEach(function(t) {
+    tk += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><input type="checkbox" ' + (t.done?'checked':'') + ' onchange="toggleTask(' + t.id + ')"><span style="font-size:13px;' + (t.done?'text-decoration:line-through;color:var(--text3)':'') + '">' + t.name + '</span>' + priorityTag(t.priority) + '</div>';
   });
   document.getElementById('dash-tasks').innerHTML = tk;
-  // finance
-  document.getElementById('dash-finance').innerHTML = `
-    <div style="display:flex;gap:24px;align-items:center;justify-content:center;padding:12px 0">
-      <div style="text-align:center"><div style="font-size:12px;color:var(--text3)">收入</div><div style="font-size:22px;font-weight:700;color:var(--green)">${money(totalIncome)}</div></div>
-      <div style="font-size:24px;color:var(--text3)">-</div>
-      <div style="text-align:center"><div style="font-size:12px;color:var(--text3)">支出</div><div style="font-size:22px;font-weight:700;color:var(--red)">${money(totalExpense)}</div></div>
-      <div style="font-size:24px;color:var(--text3)">=</div>
-      <div style="text-align:center"><div style="font-size:12px;color:var(--text3)">结余</div><div style="font-size:22px;font-weight:700;color:var(--accent)">${money(totalIncome-totalExpense)}</div></div>
-    </div>`;
+  document.getElementById('dash-finance').innerHTML =
+    '<div style="display:flex;gap:24px;align-items:center;justify-content:center;padding:12px 0">' +
+      '<div style="text-align:center"><div style="font-size:12px;color:var(--text3)">收入</div><div style="font-size:22px;font-weight:700;color:var(--green)">' + money(totalIncome) + '</div></div>' +
+      '<div style="font-size:24px;color:var(--text3)">-</div>' +
+      '<div style="text-align:center"><div style="font-size:12px;color:var(--text3)">支出</div><div style="font-size:22px;font-weight:700;color:var(--red)">' + money(totalExpense) + '</div></div>' +
+      '<div style="font-size:24px;color:var(--text3)">=</div>' +
+      '<div style="text-align:center"><div style="font-size:12px;color:var(--text3)">结余</div><div style="font-size:22px;font-weight:700;color:var(--accent)">' + money(totalIncome-totalExpense) + '</div></div></div>';
 }
 
 // ---- GROWTH ----
 function renderGrowth() { renderGoals(); renderLearn(); renderHabits(); renderBooks(); renderSkills(); renderGrowthReview(); }
-
 function renderGoals() {
-  let rows = S.goals.map(g => `<tr>
-    <td contenteditable="true" onblur="updateGoal(${g.id},'name',this.textContent)">${g.name}</td>
-    <td contenteditable="true" onblur="updateGoal(${g.id},'metric',this.textContent)">${g.metric}</td>
-    <td>${g.deadline}</td>
-    <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill ${pColor(g.progress)}" style="width:${g.progress}%"></div></div><span style="font-size:12px">${g.progress}%</span></div></td>
-    <td>${statusBadge(g.status)}</td>
-    <td><button class="btn btn-sm btn-danger" onclick="delGoal(${g.id})">删除</button></td>
-  </tr>`).join('');
-  document.getElementById('sub-growth-goals').innerHTML = `
-    <div class="card"><div class="card-header"><h3>年度目标</h3><button class="btn btn-primary btn-sm" onclick="addGoal()">+ 添加目标</button></div>
-    <div class="table-wrap"><table><thead><tr><th>目标</th><th>衡量标准</th><th>截止日期</th><th>进度</th><th>状态</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  var rows = S.goals.map(function(g) { return '<tr><td contenteditable="true" onblur="updateGoal('+g.id+',\'name\',this.textContent)">'+g.name+'</td><td contenteditable="true" onblur="updateGoal('+g.id+',\'metric\',this.textContent)">'+g.metric+'</td><td>'+g.deadline+'</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill '+pColor(g.progress)+'" style="width:'+g.progress+'%"></div></div><span style="font-size:12px">'+g.progress+'%</span></div></td><td>'+statusBadge(g.status)+'</td><td><button class="btn btn-sm btn-danger" onclick="delGoal('+g.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+  document.getElementById('sub-growth-goals').innerHTML = '<div class="card"><div class="card-header"><h3>\u5e74\u5ea6\u76ee\u6807</h3><div class="card-header-actions"><button class="btn-note" onclick="addNoteForModule(\'\u4e2a\u4eba\u6210\u957f\')">\ud83d\udcdd \u6dfb\u52a0\u7b14\u8bb0</button><button class="btn btn-primary btn-sm" onclick="addGoal()">+ \u6dfb\u52a0\u76ee\u6807</button></div></div><div class="table-wrap"><table><thead><tr><th>\u76ee\u6807</th><th>\u8861\u91cf\u6807\u51c6</th><th>\u622a\u6b62\u65e5\u671f</th><th>\u8fdb\u5ea6</th><th>\u72b6\u6001</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
-function addGoal() {
-  showModal(`<h3>添加年度目标</h3>
-    <div class="form-group"><label>目标名称</label><input id="m-name"></div>
-    <div class="form-group"><label>衡量标准</label><input id="m-metric"></div>
-    <div class="form-group"><label>截止日期</label><input type="date" id="m-deadline"></div>
-    <div class="form-group"><label>初始进度 (%)</label><input type="number" id="m-progress" min="0" max="100" value="0"></div>
-    <div class="form-group"><label>状态</label><select id="m-status"><option>进行中</option><option>待启动</option><option>已完成</option></select></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveGoal()">保存</button></div>`);
-}
-function saveGoal() {
-  S.goals.push({ id:uid(), name:document.getElementById('m-name').value, metric:document.getElementById('m-metric').value, deadline:document.getElementById('m-deadline').value, progress:+document.getElementById('m-progress').value, status:document.getElementById('m-status').value });
-  saveState(); closeModal(); renderGoals();
-}
-function updateGoal(id, field, val) { const g = S.goals.find(x=>x.id===id); if(g){g[field]=val; saveState();} }
-function delGoal(id) { S.goals = S.goals.filter(g=>g.id!==id); saveState(); renderGoals(); }
-
+function addGoal() { showModal('<h3>\u6dfb\u52a0\u5e74\u5ea6\u76ee\u6807</h3><div class="form-group"><label>\u76ee\u6807\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u8861\u91cf\u6807\u51c6</label><input id="m-metric"></div><div class="form-group"><label>\u622a\u6b62\u65e5\u671f</label><input type="date" id="m-deadline"></div><div class="form-group"><label>\u521d\u59cb\u8fdb\u5ea6 (%)</label><input type="number" id="m-progress" min="0" max="100" value="0"></div><div class="form-group"><label>\u72b6\u6001</label><select id="m-status"><option>\u8fdb\u884c\u4e2d</option><option>\u5f85\u542f\u52a8</option><option>\u5df2\u5b8c\u6210</option></select></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveGoal()">\u4fdd\u5b58</button></div>'); }
+function saveGoal() { S.goals.push({ id:uid(), name:document.getElementById('m-name').value, metric:document.getElementById('m-metric').value, deadline:document.getElementById('m-deadline').value, progress:+document.getElementById('m-progress').value, status:document.getElementById('m-status').value }); saveState(); closeModal(); renderGoals(); }
+function updateGoal(id, field, val) { var g = S.goals.find(function(x){return x.id===id;}); if(g){g[field]=val; saveState();} }
+function delGoal(id) { S.goals = S.goals.filter(function(g){return g.id!==id;}); saveState(); renderGoals(); }
 function renderLearn() {
-  let html = '';
-  S.learnPlans.forEach(lp => {
-    let ms = lp.milestones.map((m,i) => `<tr><td>${m.week}</td><td>${m.content}</td><td>${m.output}</td><td><input type="checkbox" ${m.done?'checked':''} onchange="toggleMilestone(${lp.id},${i})"></td></tr>`).join('');
-    html += `<div class="card"><div class="card-header"><h3>${lp.name}</h3><button class="btn btn-sm btn-danger" onclick="delLearn(${lp.id})">删除</button></div>
-      <p style="font-size:13px;color:var(--text2);margin-bottom:8px">资源：${lp.resource} | 每周投入：${lp.weekly}</p>
-      <table><thead><tr><th>周次</th><th>学习内容</th><th>产出</th><th>完成</th></tr></thead><tbody>${ms}</tbody></table></div>`;
+  var html = '';
+  S.learnPlans.forEach(function(lp) {
+    var ms = lp.milestones.map(function(m,i) { return '<tr><td>'+m.week+'</td><td>'+m.content+'</td><td>'+m.output+'</td><td><input type="checkbox" '+(m.done?'checked':'')+' onchange="toggleMilestone('+lp.id+','+i+')"></td></tr>'; }).join('');
+    html += '<div class="card"><div class="card-header"><h3>'+lp.name+'</h3><button class="btn btn-sm btn-danger" onclick="delLearn('+lp.id+')">\u5220\u9664</button></div><p style="font-size:13px;color:var(--text2);margin-bottom:8px">\u8d44\u6e90\uff1a'+lp.resource+' | \u6bcf\u5468\u6295\u5165\uff1a'+lp.weekly+'</p><table><thead><tr><th>\u5468\u6b21</th><th>\u5b66\u4e60\u5185\u5bb9</th><th>\u4ea7\u51fa</th><th>\u5b8c\u6210</th></tr></thead><tbody>'+ms+'</tbody></table></div>';
   });
-  html += `<button class="btn btn-primary" onclick="addLearn()">+ 添加学习计划</button>`;
+  html += '<button class="btn btn-primary" onclick="addLearn()">+ \u6dfb\u52a0\u5b66\u4e60\u8ba1\u5212</button>';
   document.getElementById('sub-growth-learn').innerHTML = html;
 }
-function toggleMilestone(lpId, idx) { const lp = S.learnPlans.find(x=>x.id===lpId); if(lp){lp.milestones[idx].done=!lp.milestones[idx].done; saveState();} }
-function delLearn(id) { S.learnPlans = S.learnPlans.filter(l=>l.id!==id); saveState(); renderLearn(); }
-function addLearn() {
-  showModal(`<h3>添加学习计划</h3>
-    <div class="form-group"><label>计划名称</label><input id="m-name"></div>
-    <div class="form-group"><label>学习资源</label><input id="m-resource"></div>
-    <div class="form-group"><label>每周投入</label><input id="m-weekly" placeholder="如 6h"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveLearn()">保存</button></div>`);
-}
-function saveLearn() {
-  S.learnPlans.push({ id:uid(), name:document.getElementById('m-name').value, resource:document.getElementById('m-resource').value, weekly:document.getElementById('m-weekly').value, milestones:[] });
-  saveState(); closeModal(); renderLearn();
-}
-
+function toggleMilestone(lpId, idx) { var lp = S.learnPlans.find(function(x){return x.id===lpId;}); if(lp){lp.milestones[idx].done=!lp.milestones[idx].done; saveState();} }
+function delLearn(id) { S.learnPlans = S.learnPlans.filter(function(l){return l.id!==id;}); saveState(); renderLearn(); }
+function addLearn() { showModal('<h3>\u6dfb\u52a0\u5b66\u4e60\u8ba1\u5212</h3><div class="form-group"><label>\u8ba1\u5212\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u5b66\u4e60\u8d44\u6e90</label><input id="m-resource"></div><div class="form-group"><label>\u6bcf\u5468\u6295\u5165</label><input id="m-weekly" placeholder="\u5982 6h"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveLearn()">\u4fdd\u5b58</button></div>'); }
+function saveLearn() { S.learnPlans.push({ id:uid(), name:document.getElementById('m-name').value, resource:document.getElementById('m-resource').value, weekly:document.getElementById('m-weekly').value, milestones:[] }); saveState(); closeModal(); renderLearn(); }
 function renderHabits() {
-  const today = new Date(); const daysInMonth = new Date(today.getFullYear(), today.getMonth()+1, 0).getDate();
-  let grid = '<div style="overflow-x:auto"><table><thead><tr><th>习惯</th>';
-  for(let d=1;d<=daysInMonth;d++) grid += `<th style="text-align:center;font-size:10px;padding:4px 2px">${d}</th>`;
-  grid += '<th>连续</th></tr></thead><tbody>';
-  S.habits.forEach(h => {
-    grid += `<tr><td style="white-space:nowrap;font-weight:500">${h.name}</td>`;
-    for(let d=1;d<=daysInMonth;d++) {
-      const v = h.days[d]; const cls = v===1?'done':v===0?'miss':'empty';
-      grid += `<td style="padding:2px"><div class="habit-cell ${cls}" style="width:18px;height:18px;margin:auto" onclick="toggleHabit(${h.id},${d})"></div></td>`;
-    }
-    grid += `<td style="font-size:12px;text-align:center">${h.streak}天</td></tr>`;
+  var today = new Date(); var daysInMonth = new Date(today.getFullYear(), today.getMonth()+1, 0).getDate();
+  var grid = '<div style="overflow-x:auto"><table><thead><tr><th>\u4e60\u60ef</th>';
+  for(var d=1;d<=daysInMonth;d++) grid += '<th style="text-align:center;font-size:10px;padding:4px 2px">'+d+'</th>';
+  grid += '<th>\u8fde\u7eed</th></tr></thead><tbody>';
+  S.habits.forEach(function(h) {
+    grid += '<tr><td style="white-space:nowrap;font-weight:500">'+h.name+'</td>';
+    for(var d=1;d<=daysInMonth;d++) { var v = h.days[d]; var cls = v===1?'done':v===0?'miss':'empty'; grid += '<td style="padding:2px"><div class="habit-cell '+cls+'" style="width:18px;height:18px;margin:auto" onclick="toggleHabit('+h.id+','+d+')"></div></td>'; }
+    grid += '<td style="font-size:12px;text-align:center">'+h.streak+'\u5929</td></tr>';
   });
   grid += '</tbody></table></div>';
-  document.getElementById('sub-growth-habits').innerHTML = `
-    <div class="card"><div class="card-header"><h3>本月习惯追踪</h3><button class="btn btn-primary btn-sm" onclick="addHabit()">+ 添加习惯</button></div>${grid}</div>
-    <p style="font-size:12px;color:var(--text3);margin-top:8px">点击格子切换：绿色=完成 → 红色=未完成 → 灰色=未标记</p>`;
+  document.getElementById('sub-growth-habits').innerHTML = '<div class="card"><div class="card-header"><h3>\u672c\u6708\u4e60\u60ef\u8ffd\u8e2a</h3><div class="card-header-actions"><button class="btn-note" onclick="addNoteForModule(\'\u4e2a\u4eba\u6210\u957f\')">\ud83d\udcdd \u6dfb\u52a0\u7b14\u8bb0</button><button class="btn btn-primary btn-sm" onclick="addHabit()">+ \u6dfb\u52a0\u4e60\u60ef</button></div></div>'+grid+'</div><p style="font-size:12px;color:var(--text3);margin-top:8px">\u70b9\u51fb\u683c\u5b50\u5207\u6362\uff1a\u7eff\u8272=\u5b8c\u6210 \u2192 \u7ea2\u8272=\u672a\u5b8c\u6210 \u2192 \u7070\u8272=\u672a\u6807\u8bb0</p>';
 }
-function toggleHabit(id, day) {
-  const h = S.habits.find(x=>x.id===id); if(!h) return;
-  h.days[day] = h.days[day]===undefined?1:h.days[day]===1?0:undefined;
-  if(h.days[day]===undefined) delete h.days[day];
-  saveState(); renderHabits();
-}
-function addHabit() {
-  showModal(`<h3>添加习惯</h3>
-    <div class="form-group"><label>习惯名称</label><input id="m-name"></div>
-    <div class="form-group"><label>频率</label><select id="m-freq"><option>每日</option><option>每周3次</option><option>每周4次</option><option>每周1次</option></select></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveHabit()">保存</button></div>`);
-}
-function saveHabit() {
-  S.habits.push({ id:uid(), name:document.getElementById('m-name').value, freq:document.getElementById('m-freq').value, streak:0, days:{} });
-  saveState(); closeModal(); renderHabits();
-}
-
+function toggleHabit(id, day) { var h = S.habits.find(function(x){return x.id===id;}); if(!h) return; h.days[day] = h.days[day]===undefined?1:h.days[day]===1?0:undefined; if(h.days[day]===undefined) delete h.days[day]; saveState(); renderHabits(); }
+function addHabit() { showModal('<h3>\u6dfb\u52a0\u4e60\u60ef</h3><div class="form-group"><label>\u4e60\u60ef\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u9891\u7387</label><select id="m-freq"><option>\u6bcf\u65e5</option><option>\u6bcf\u54683\u6b21</option><option>\u6bcf\u54684\u6b21</option><option>\u6bcf\u54681\u6b21</option></select></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveHabit()">\u4fdd\u5b58</button></div>'); }
+function saveHabit() { S.habits.push({ id:uid(), name:document.getElementById('m-name').value, freq:document.getElementById('m-freq').value, streak:0, days:{} }); saveState(); closeModal(); renderHabits(); }
 function renderBooks() {
-  const topics = [...new Set(S.books.map(b=>b.topic))];
-  let html = '';
-  topics.forEach(t => {
-    let rows = S.books.filter(b=>b.topic===t).map(b => `<tr>
-      <td contenteditable="true" onblur="updateBook(${b.id},'title',this.textContent)">${b.title}</td>
-      <td contenteditable="true" onblur="updateBook(${b.id},'author',this.textContent)">${b.author}</td>
-      <td><select onchange="updateBook(${b.id},'status',this.value)" style="font-size:12px;padding:2px 6px;border:1px solid var(--border);border-radius:4px"><option ${b.status==='已读'?'selected':''}>已读</option><option ${b.status==='在读'?'selected':''}>在读</option><option ${b.status==='待读'?'selected':''}>待读</option></select></td>
-      <td style="color:#f59e0b">${b.rating?stars(b.rating):'-'}</td>
-      <td><button class="btn btn-sm btn-danger" onclick="delBook(${b.id})">删除</button></td>
-    </tr>`).join('');
-    html += `<div class="card"><h3 style="margin-bottom:12px">${t}</h3><table><thead><tr><th>书名</th><th>作者</th><th>状态</th><th>评分</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  var topics = []; S.books.forEach(function(b){ if(topics.indexOf(b.topic)===-1) topics.push(b.topic); });
+  var html = '';
+  topics.forEach(function(t) {
+    var rows = S.books.filter(function(b){return b.topic===t;}).map(function(b) { return '<tr><td contenteditable="true" onblur="updateBook('+b.id+',\'title\',this.textContent)">'+b.title+'</td><td contenteditable="true" onblur="updateBook('+b.id+',\'author\',this.textContent)">'+b.author+'</td><td><select onchange="updateBook('+b.id+',\'status\',this.value)" style="font-size:12px;padding:2px 6px;border:1px solid var(--border);border-radius:4px"><option '+(b.status==='\u5df2\u8bfb'?'selected':'')+' >\u5df2\u8bfb</option><option '+(b.status==='\u5728\u8bfb'?'selected':'')+' >\u5728\u8bfb</option><option '+(b.status==='\u5f85\u8bfb'?'selected':'')+' >\u5f85\u8bfb</option></select></td><td style="color:#f59e0b">'+(b.rating?stars(b.rating):'-')+'</td><td><button class="btn btn-sm btn-danger" onclick="delBook('+b.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+    html += '<div class="card"><h3 style="margin-bottom:12px">'+t+'</h3><table><thead><tr><th>\u4e66\u540d</th><th>\u4f5c\u8005</th><th>\u72b6\u6001</th><th>\u8bc4\u5206</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   });
-  html += `<button class="btn btn-primary" onclick="addBook()">+ 添加书籍</button>`;
+  html += '<button class="btn btn-primary" onclick="addBook()">+ \u6dfb\u52a0\u4e66\u7c4d</button>';
   document.getElementById('sub-growth-reading').innerHTML = html;
 }
-function updateBook(id, field, val) { const b = S.books.find(x=>x.id===id); if(b){b[field]=val; saveState();} }
-function delBook(id) { S.books = S.books.filter(b=>b.id!==id); saveState(); renderBooks(); }
-function addBook() {
-  showModal(`<h3>添加书籍</h3>
-    <div class="form-group"><label>书名</label><input id="m-title"></div>
-    <div class="form-group"><label>作者</label><input id="m-author"></div>
-    <div class="form-group"><label>主题分类</label><input id="m-topic" placeholder="如 认知升级、专业技能"></div>
-    <div class="form-group"><label>状态</label><select id="m-bstatus"><option>待读</option><option>在读</option><option>已读</option></select></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveBook()">保存</button></div>`);
-}
-function saveBook() {
-  S.books.push({ id:uid(), title:document.getElementById('m-title').value, author:document.getElementById('m-author').value, topic:document.getElementById('m-topic').value||'未分类', status:document.getElementById('m-bstatus').value, rating:0 });
-  saveState(); closeModal(); renderBooks();
-}
-
+function updateBook(id, field, val) { var b = S.books.find(function(x){return x.id===id;}); if(b){b[field]=val; saveState();} }
+function delBook(id) { S.books = S.books.filter(function(b){return b.id!==id;}); saveState(); renderBooks(); }
+function addBook() { showModal('<h3>\u6dfb\u52a0\u4e66\u7c4d</h3><div class="form-group"><label>\u4e66\u540d</label><input id="m-title"></div><div class="form-group"><label>\u4f5c\u8005</label><input id="m-author"></div><div class="form-group"><label>\u4e3b\u9898\u5206\u7c7b</label><input id="m-topic" placeholder="\u5982 \u8ba4\u77e5\u5347\u7ea7\u3001\u4e13\u4e1a\u6280\u80fd"></div><div class="form-group"><label>\u72b6\u6001</label><select id="m-bstatus"><option>\u5f85\u8bfb</option><option>\u5728\u8bfb</option><option>\u5df2\u8bfb</option></select></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveBook()">\u4fdd\u5b58</button></div>'); }
+function saveBook() { S.books.push({ id:uid(), title:document.getElementById('m-title').value, author:document.getElementById('m-author').value, topic:document.getElementById('m-topic').value||'\u672a\u5206\u7c7b', status:document.getElementById('m-bstatus').value, rating:0 }); saveState(); closeModal(); renderBooks(); }
 function renderSkills() {
-  const cats = [...new Set(S.skills.map(s=>s.category))];
-  let html = '';
-  cats.forEach(c => {
-    let items = S.skills.filter(s=>s.category===c).map(s => {
-      const pct = s.level * 20;
-      const colors = ['#ef4444','#f59e0b','#eab308','#22c55e','#6366f1'];
-      return `<div class="skill-item">
-        <div class="skill-header"><span class="skill-name">${s.name} <span style="color:var(--text3);font-weight:400">Lv.${s.level}</span></span><span class="skill-level">${s.desc}</span></div>
-        <div class="skill-bar" onclick="cycleSkill(${s.id})" title="点击升级"><div class="skill-fill" style="width:${pct}%;background:${colors[s.level]}"></div></div>
-      </div>`;
+  var cats = []; S.skills.forEach(function(s){ if(cats.indexOf(s.category)===-1) cats.push(s.category); });
+  var html = '';
+  cats.forEach(function(c) {
+    var items = S.skills.filter(function(s){return s.category===c;}).map(function(s) {
+      var pct = s.level * 20; var colors = ['#ef4444','#f59e0b','#eab308','#22c55e','#6366f1'];
+      return '<div class="skill-item"><div class="skill-header"><span class="skill-name">'+s.name+' <span style="color:var(--text3);font-weight:400">Lv.'+s.level+'</span></span><span class="skill-level">'+s.desc+'</span></div><div class="skill-bar" onclick="cycleSkill('+s.id+')" title="\u70b9\u51fb\u5347\u7ea7"><div class="skill-fill" style="width:'+pct+'%;background:'+colors[s.level]+'"></div></div></div>';
     }).join('');
-    html += `<div class="card"><h3 style="margin-bottom:16px">${c}</h3>${items}</div>`;
+    html += '<div class="card"><h3 style="margin-bottom:16px">'+c+'</h3>'+items+'</div>';
   });
-  html += `<div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="addSkill()">+ 添加技能</button><button class="btn" onclick="addSkillCat()">+ 新分类</button></div>`;
+  html += '<div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="addSkill()">+ \u6dfb\u52a0\u6280\u80fd</button><button class="btn" onclick="addSkillCat()">+ \u65b0\u5206\u7c7b</button></div>';
   document.getElementById('sub-growth-skills').innerHTML = html;
 }
-function cycleSkill(id) { const s = S.skills.find(x=>x.id===id); if(s){s.level=(s.level+1)%6; s.desc=['尚未开始','入门了解','基础应用','熟练使用','精通掌握','专家级别'][s.level]; saveState(); renderSkills();} }
-function addSkill() {
-  const cats = [...new Set(S.skills.map(s=>s.category))];
-  showModal(`<h3>添加技能</h3>
-    <div class="form-group"><label>技能名称</label><input id="m-name"></div>
-    <div class="form-group"><label>分类</label><input id="m-cat" list="cat-list"><datalist id="cat-list">${cats.map(c=>`<option value="${c}">`).join('')}</datalist></div>
-    <div class="form-group"><label>描述</label><input id="m-desc"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveSkill()">保存</button></div>`);
-}
-function saveSkill() {
-  S.skills.push({ id:uid(), name:document.getElementById('m-name').value, category:document.getElementById('m-cat').value||'其他', level:0, desc:document.getElementById('m-desc').value||'尚未开始' });
-  saveState(); closeModal(); renderSkills();
-}
-function addSkillCat() {
-  const name = prompt('输入新分类名称：'); if(name) { S.skills.push({ id:uid(), name:'新技能', category:name, level:0, desc:'尚未开始' }); saveState(); renderSkills(); }
-}
-
+function cycleSkill(id) { var s = S.skills.find(function(x){return x.id===id;}); if(s){s.level=(s.level+1)%6; s.desc=['\u5c1a\u672a\u5f00\u59cb','\u5165\u95e8\u4e86\u89e3','\u57fa\u7840\u5e94\u7528','\u719f\u7ec3\u4f7f\u7528','\u7cbe\u901a\u638c\u63e1','\u4e13\u5bb6\u7ea7\u522b'][s.level]; saveState(); renderSkills();} }
+function addSkill() { var cats = []; S.skills.forEach(function(s){ if(cats.indexOf(s.category)===-1) cats.push(s.category); }); showModal('<h3>\u6dfb\u52a0\u6280\u80fd</h3><div class="form-group"><label>\u6280\u80fd\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u5206\u7c7b</label><input id="m-cat" list="cat-list"><datalist id="cat-list">'+cats.map(function(c){return '<option value="'+c+'">';}).join('')+'</datalist></div><div class="form-group"><label>\u63cf\u8ff0</label><input id="m-desc"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveSkill()">\u4fdd\u5b58</button></div>'); }
+function saveSkill() { S.skills.push({ id:uid(), name:document.getElementById('m-name').value, category:document.getElementById('m-cat').value||'\u5176\u4ed6', level:0, desc:document.getElementById('m-desc').value||'\u5c1a\u672a\u5f00\u59cb' }); saveState(); closeModal(); renderSkills(); }
+function addSkillCat() { var name = prompt('\u8f93\u5165\u65b0\u5206\u7c7b\u540d\u79f0\uff1a'); if(name) { S.skills.push({ id:uid(), name:'\u65b0\u6280\u80fd', category:name, level:0, desc:'\u5c1a\u672a\u5f00\u59cb' }); saveState(); renderSkills(); } }
 function renderGrowthReview() {
-  const r = S.growthReview;
-  document.getElementById('sub-growth-review').innerHTML = `
-    <div class="card"><h3 style="margin-bottom:16px">月度复盘</h3>
-      <div class="review-section"><h4>本月亮点（做到了什么）</h4><textarea onblur="S.growthReview.highlights=this.value;saveState()">${r.highlights}</textarea></div>
-      <div class="review-section"><h4>本月遗憾（没做到什么，为什么）</h4><textarea onblur="S.growthReview.regrets=this.value;saveState()">${r.regrets}</textarea></div>
-      <div class="review-section"><h4>关键认知（学到了什么）</h4><textarea onblur="S.growthReview.insights=this.value;saveState()">${r.insights}</textarea></div>
-      <div class="review-section"><h4>下月重点</h4><textarea onblur="S.growthReview.nextMonth=this.value;saveState()">${r.nextMonth}</textarea></div>
-      <div class="review-section"><h4>给自己的话</h4><textarea onblur="S.growthReview.note=this.value;saveState()">${r.note}</textarea></div>
-    </div>`;
+  var r = S.growthReview;
+  document.getElementById('sub-growth-review').innerHTML = '<div class="card"><div class="card-header"><h3>\u6708\u5ea6\u590d\u76d8</h3><button class="btn-note" onclick="addNoteForModule(\'\u4e2a\u4eba\u6210\u957f\')">\ud83d\udcdd \u6dfb\u52a0\u7b14\u8bb0</button></div><div class="review-section"><h4>\u672c\u6708\u4eae\u70b9\uff08\u505a\u5230\u4e86\u4ec0\u4e48\uff09</h4><textarea onblur="S.growthReview.highlights=this.value;saveState()">'+r.highlights+'</textarea></div><div class="review-section"><h4>\u672c\u6708\u9057\u61be\uff08\u6ca1\u505a\u5230\u4ec0\u4e48\uff0c\u4e3a\u4ec0\u4e48\uff09</h4><textarea onblur="S.growthReview.regrets=this.value;saveState()">'+r.regrets+'</textarea></div><div class="review-section"><h4>\u5173\u952e\u8ba4\u77e5\uff08\u5b66\u5230\u4e86\u4ec0\u4e48\uff09</h4><textarea onblur="S.growthReview.insights=this.value;saveState()">'+r.insights+'</textarea></div><div class="review-section"><h4>\u4e0b\u6708\u91cd\u70b9</h4><textarea onblur="S.growthReview.nextMonth=this.value;saveState()">'+r.nextMonth+'</textarea></div><div class="review-section"><h4>\u7ed9\u81ea\u5df1\u7684\u8bdd</h4><textarea onblur="S.growthReview.note=this.value;saveState()">'+r.note+'</textarea></div></div>';
 }
 
 // ---- FINANCE ----
 function renderFinance() { renderFinOverview(); renderFinIncome(); renderFinBudget(); renderFinInvest(); renderFinBills(); }
-
 function renderFinOverview() {
-  const total = S.assets.reduce((s,a)=>s+a.amount,0);
-  S.assets.forEach(a => a.ratio = total?Math.round(a.amount/total*100):0);
-  const catColors = {'现金及等价物':'#22c55e','固定收益':'#3b82f6','权益类':'#6366f1','其他':'#f59e0b'};
-  const catTotals = {};
-  S.assets.forEach(a => { catTotals[a.cat] = (catTotals[a.cat]||0) + a.amount; });
-  // conic gradient
-  let gradParts = [], cumPct = 0;
-  const entries = Object.entries(catTotals);
-  entries.forEach(([cat, amt]) => {
-    const pct = amt/total*100;
-    gradParts.push(`${catColors[cat]||'#999'} ${cumPct}% ${cumPct+pct}%`);
-    cumPct += pct;
-  });
-  let legend = entries.map(([cat,amt]) => `<div class="legend-item"><div class="legend-dot" style="background:${catColors[cat]||'#999'}"></div>${cat} ${money(amt)} (${Math.round(amt/total*100)}%)</div>`).join('');
-  let rows = S.assets.map(a => `<tr>
-    <td>${a.cat}</td>
-    <td contenteditable="true" onblur="updateAsset(${a.id},'name',this.textContent)">${a.name}</td>
-    <td contenteditable="true" onblur="updateAssetAmt(${a.id},this.textContent)">${money(a.amount)}</td>
-    <td>${a.ratio}%</td>
-    <td><button class="btn btn-sm btn-danger" onclick="delAsset(${a.id})">删除</button></td>
-  </tr>`).join('');
-  document.getElementById('sub-fin-overview').innerHTML = `
-    <div style="display:grid;grid-template-columns:280px 1fr;gap:24px">
-      <div class="card" style="display:flex;flex-direction:column;align-items:center">
-        <div class="donut-chart" style="background:conic-gradient(${gradParts.join(',')})">
-          <div class="donut-center"><div class="val">${money(total)}</div><div class="lbl">总资产</div></div>
-        </div>
-        <div class="legend" style="margin-top:20px">${legend}</div>
-      </div>
-      <div class="card">
-        <div class="card-header"><h3>资产明细</h3><button class="btn btn-primary btn-sm" onclick="addAsset()">+ 添加</button></div>
-        <table><thead><tr><th>类别</th><th>账户</th><th>金额</th><th>占比</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-      </div>
-    </div>`;
+  var total = S.assets.reduce(function(s,a){return s+a.amount;},0);
+  S.assets.forEach(function(a){ a.ratio = total?Math.round(a.amount/total*100):0; });
+  var catColors = {'\u73b0\u91d1\u53ca\u7b49\u4ef7\u7269':'#22c55e','\u56fa\u5b9a\u6536\u76ca':'#3b82f6','\u6743\u76ca\u7c7b':'#6366f1','\u5176\u4ed6':'#f59e0b'};
+  var catTotals = {};
+  S.assets.forEach(function(a){ catTotals[a.cat] = (catTotals[a.cat]||0) + a.amount; });
+  var gradParts = [], cumPct = 0; var entries = Object.entries(catTotals);
+  entries.forEach(function(e) { var cat=e[0], amt=e[1]; var pct = amt/total*100; gradParts.push((catColors[cat]||'#999')+' '+cumPct+'% '+(cumPct+pct)+'%'); cumPct += pct; });
+  var legend = entries.map(function(e) { return '<div class="legend-item"><div class="legend-dot" style="background:'+(catColors[e[0]]||'#999')+'"></div>'+e[0]+' '+money(e[1])+' ('+Math.round(e[1]/total*100)+'%)</div>'; }).join('');
+  var rows = S.assets.map(function(a) { return '<tr><td>'+a.cat+'</td><td contenteditable="true" onblur="updateAsset('+a.id+',\'name\',this.textContent)">'+a.name+'</td><td contenteditable="true" onblur="updateAssetAmt('+a.id+',this.textContent)">'+money(a.amount)+'</td><td>'+a.ratio+'%</td><td><button class="btn btn-sm btn-danger" onclick="delAsset('+a.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+  document.getElementById('sub-fin-overview').innerHTML = '<div style="display:grid;grid-template-columns:280px 1fr;gap:24px"><div class="card" style="display:flex;flex-direction:column;align-items:center"><div class="donut-chart" style="background:conic-gradient('+gradParts.join(',')+')"><div class="donut-center"><div class="val">'+money(total)+'</div><div class="lbl">\u603b\u8d44\u4ea7</div></div></div><div class="legend" style="margin-top:20px">'+legend+'</div></div><div class="card"><div class="card-header"><h3>\u8d44\u4ea7\u660e\u7ec6</h3><div class="card-header-actions"><button class="btn-note" onclick="addNoteForModule(\'\u8d22\u4ea7\u7ba1\u7406\')">\ud83d\udcdd \u6dfb\u52a0\u7b14\u8bb0</button><button class="btn btn-primary btn-sm" onclick="addAsset()">+ \u6dfb\u52a0</button></div></div><table><thead><tr><th>\u7c7b\u522b</th><th>\u8d26\u6237</th><th>\u91d1\u989d</th><th>\u5360\u6bd4</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
-function updateAsset(id,f,v){ const a=S.assets.find(x=>x.id===id); if(a){a[f]=v; saveState();} }
-function updateAssetAmt(id,v){ const a=S.assets.find(x=>x.id===id); if(a){a.amount=parseInt(v.replace(/[^0-9]/g,''))||0; saveState(); renderFinOverview();} }
-function delAsset(id){ S.assets=S.assets.filter(a=>a.id!==id); saveState(); renderFinOverview(); }
-function addAsset() {
-  showModal(`<h3>添加资产</h3>
-    <div class="form-group"><label>类别</label><select id="m-cat"><option>现金及等价物</option><option>固定收益</option><option>权益类</option><option>其他</option></select></div>
-    <div class="form-group"><label>账户名称</label><input id="m-name"></div>
-    <div class="form-group"><label>金额 (元)</label><input type="number" id="m-amount"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveAsset()">保存</button></div>`);
-}
-function saveAsset() {
-  S.assets.push({ id:uid(), cat:document.getElementById('m-cat').value, name:document.getElementById('m-name').value, amount:+document.getElementById('m-amount').value, ratio:0 });
-  saveState(); closeModal(); renderFinOverview();
-}
-
+function updateAsset(id,f,v){ var a=S.assets.find(function(x){return x.id===id;}); if(a){a[f]=v; saveState();} }
+function updateAssetAmt(id,v){ var a=S.assets.find(function(x){return x.id===id;}); if(a){a.amount=parseInt(v.replace(/[^0-9]/g,''))||0; saveState(); renderFinOverview();} }
+function delAsset(id){ S.assets=S.assets.filter(function(a){return a.id!==id;}); saveState(); renderFinOverview(); }
+function addAsset() { showModal('<h3>\u6dfb\u52a0\u8d44\u4ea7</h3><div class="form-group"><label>\u7c7b\u522b</label><select id="m-cat"><option>\u73b0\u91d1\u53ca\u7b49\u4ef7\u7269</option><option>\u56fa\u5b9a\u6536\u76ca</option><option>\u6743\u76ca\u7c7b</option><option>\u5176\u4ed6</option></select></div><div class="form-group"><label>\u8d26\u6237\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u91d1\u989d (\u5143)</label><input type="number" id="m-amount"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveAsset()">\u4fdd\u5b58</button></div>'); }
+function saveAsset() { S.assets.push({ id:uid(), cat:document.getElementById('m-cat').value, name:document.getElementById('m-name').value, amount:+document.getElementById('m-amount').value, ratio:0 }); saveState(); closeModal(); renderFinOverview(); }
 function renderFinIncome() {
-  const totalIn = S.income.filter(i=>i.type==='收入').reduce((s,i)=>s+i.amount,0);
-  const totalOut = S.income.filter(i=>i.type==='支出').reduce((s,i)=>s+i.amount,0);
-  let rows = S.income.map(i => `<tr>
-    <td><span class="badge badge-${i.type==='收入'?'green':'red'}">${i.type}</span></td>
-    <td contenteditable="true" onblur="updateInc(${i.id},'name',this.textContent)">${i.name}</td>
-    <td contenteditable="true" onblur="updateIncAmt(${i.id},this.textContent)">${money(i.amount)}</td>
-    <td contenteditable="true" onblur="updateInc(${i.id},'note',this.textContent)">${i.note||'-'}</td>
-    <td><button class="btn btn-sm btn-danger" onclick="delInc(${i.id})">删除</button></td>
-  </tr>`).join('');
-  // bar chart
-  const maxVal = Math.max(...S.income.map(i=>i.amount));
-  let bars = S.income.map(i => `<div class="mini-bar" style="height:${Math.max(i.amount/maxVal*100,5)}%;background:${i.type==='收入'?'var(--green)':'var(--red)'}"><div class="bar-value">${money(i.amount)}</div><div class="bar-label">${i.name}</div></div>`).join('');
-  document.getElementById('sub-fin-income').innerHTML = `
-    <div class="stats-row">
-      <div class="stat-card"><div class="stat-value" style="color:var(--green)">${money(totalIn)}</div><div class="stat-label">总收入</div></div>
-      <div class="stat-card"><div class="stat-value" style="color:var(--red)">${money(totalOut)}</div><div class="stat-label">总支出</div></div>
-      <div class="stat-card"><div class="stat-value">${money(totalIn-totalOut)}</div><div class="stat-label">结余</div></div>
-      <div class="stat-card"><div class="stat-value">${totalIn?Math.round((totalIn-totalOut)/totalIn*100):0}%</div><div class="stat-label">结余率</div></div>
-    </div>
-    <div class="card"><div class="card-header"><h3>收支明细</h3><button class="btn btn-primary btn-sm" onclick="addIncome()">+ 添加</button></div>
-      <div class="chart-container" style="height:160px;display:flex;align-items:flex-end;gap:6px;padding-bottom:28px;margin-bottom:20px">${bars}</div>
-      <table><thead><tr><th>类型</th><th>项目</th><th>金额</th><th>备注</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-    </div>`;
+  var totalIn = S.income.filter(function(i){return i.type==='\u6536\u5165';}).reduce(function(s,i){return s+i.amount;},0);
+  var totalOut = S.income.filter(function(i){return i.type==='\u652f\u51fa';}).reduce(function(s,i){return s+i.amount;},0);
+  var rows = S.income.map(function(i) { return '<tr><td><span class="badge badge-'+(i.type==='\u6536\u5165'?'green':'red')+'">'+i.type+'</span></td><td contenteditable="true" onblur="updateInc('+i.id+',\'name\',this.textContent)">'+i.name+'</td><td contenteditable="true" onblur="updateIncAmt('+i.id+',this.textContent)">'+money(i.amount)+'</td><td contenteditable="true" onblur="updateInc('+i.id+',\'note\',this.textContent)">'+(i.note||'-')+'</td><td><button class="btn btn-sm btn-danger" onclick="delInc('+i.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+  var maxVal = Math.max.apply(null, S.income.map(function(i){return i.amount;}));
+  var bars = S.income.map(function(i) { return '<div class="mini-bar" style="height:'+Math.max(i.amount/maxVal*100,5)+'%;background:'+(i.type==='\u6536\u5165'?'var(--green)':'var(--red)')+'"><div class="bar-value">'+money(i.amount)+'</div><div class="bar-label">'+i.name+'</div></div>'; }).join('');
+  document.getElementById('sub-fin-income').innerHTML = '<div class="stats-row"><div class="stat-card"><div class="stat-value" style="color:var(--green)">'+money(totalIn)+'</div><div class="stat-label">\u603b\u6536\u5165</div></div><div class="stat-card"><div class="stat-value" style="color:var(--red)">'+money(totalOut)+'</div><div class="stat-label">\u603b\u652f\u51fa</div></div><div class="stat-card"><div class="stat-value">'+money(totalIn-totalOut)+'</div><div class="stat-label">\u7ed3\u4f59</div></div><div class="stat-card"><div class="stat-value">'+(totalIn?Math.round((totalIn-totalOut)/totalIn*100):0)+'%</div><div class="stat-label">\u7ed3\u4f59\u7387</div></div></div><div class="card"><div class="card-header"><h3>\u6536\u652f\u660e\u7ec6</h3><button class="btn btn-primary btn-sm" onclick="addIncome()">+ \u6dfb\u52a0</button></div><div class="chart-container" style="height:160px;display:flex;align-items:flex-end;gap:6px;padding-bottom:28px;margin-bottom:20px">'+bars+'</div><table><thead><tr><th>\u7c7b\u578b</th><th>\u9879\u76ee</th><th>\u91d1\u989d</th><th>\u5907\u6ce8</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
-function updateInc(id,f,v){ const i=S.income.find(x=>x.id===id); if(i){i[f]=v; saveState();} }
-function updateIncAmt(id,v){ const i=S.income.find(x=>x.id===id); if(i){i.amount=parseInt(v.replace(/[^0-9]/g,''))||0; saveState(); renderFinIncome();} }
-function delInc(id){ S.income=S.income.filter(i=>i.id!==id); saveState(); renderFinIncome(); }
-function addIncome() {
-  showModal(`<h3>添加收支项</h3>
-    <div class="form-group"><label>类型</label><select id="m-type"><option>收入</option><option>支出</option></select></div>
-    <div class="form-group"><label>项目名称</label><input id="m-name"></div>
-    <div class="form-group"><label>金额</label><input type="number" id="m-amount"></div>
-    <div class="form-group"><label>备注</label><input id="m-note"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveIncome()">保存</button></div>`);
-}
-function saveIncome() {
-  S.income.push({ id:uid(), type:document.getElementById('m-type').value, name:document.getElementById('m-name').value, amount:+document.getElementById('m-amount').value, note:document.getElementById('m-note').value });
-  saveState(); closeModal(); renderFinIncome();
-}
-
+function updateInc(id,f,v){ var i=S.income.find(function(x){return x.id===id;}); if(i){i[f]=v; saveState();} }
+function updateIncAmt(id,v){ var i=S.income.find(function(x){return x.id===id;}); if(i){i.amount=parseInt(v.replace(/[^0-9]/g,''))||0; saveState(); renderFinIncome();} }
+function delInc(id){ S.income=S.income.filter(function(i){return i.id!==id;}); saveState(); renderFinIncome(); }
+function addIncome() { showModal('<h3>\u6dfb\u52a0\u6536\u652f\u9879</h3><div class="form-group"><label>\u7c7b\u578b</label><select id="m-type"><option>\u6536\u5165</option><option>\u652f\u51fa</option></select></div><div class="form-group"><label>\u9879\u76ee\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u91d1\u989d</label><input type="number" id="m-amount"></div><div class="form-group"><label>\u5907\u6ce8</label><input id="m-note"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveIncome()">\u4fdd\u5b58</button></div>'); }
+function saveIncome() { S.income.push({ id:uid(), type:document.getElementById('m-type').value, name:document.getElementById('m-name').value, amount:+document.getElementById('m-amount').value, note:document.getElementById('m-note').value }); saveState(); closeModal(); renderFinIncome(); }
 function renderFinBudget() {
-  let rows = S.budgets.map(b => {
-    const diff = b.budget - b.actual; const pct = b.budget?Math.round(b.actual/b.budget*100):0; const clr = pct>100?'red':pct>80?'yellow':'green';
-    return `<tr>
-      <td>${b.cat}</td>
-      <td contenteditable="true" onblur="updateBudget(${b.id},'budget',this.textContent)">${money(b.budget)}</td>
-      <td contenteditable="true" onblur="updateBudget(${b.id},'actual',this.textContent)">${money(b.actual)}</td>
-      <td style="color:${diff>=0?'var(--green)':'var(--red)'}">${diff>=0?'+':''}${money(diff)}</td>
-      <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill ${clr}" style="width:${Math.min(pct,100)}%"></div></div><span style="font-size:12px">${pct}%</span></div></td>
-    </tr>`;
-  }).join('');
-  document.getElementById('sub-fin-budget').innerHTML = `
-    <div class="card"><div class="card-header"><h3>预算管理</h3><button class="btn btn-primary btn-sm" onclick="addBudget()">+ 添加类别</button></div>
-    <table><thead><tr><th>类别</th><th>预算</th><th>实际</th><th>差异</th><th>执行率</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  var rows = S.budgets.map(function(b) { var diff=b.budget-b.actual; var pct=b.budget?Math.round(b.actual/b.budget*100):0; var clr=pct>100?'red':pct>80?'yellow':'green'; return '<tr><td>'+b.cat+'</td><td contenteditable="true" onblur="updateBudget('+b.id+',\'budget\',this.textContent)">'+money(b.budget)+'</td><td contenteditable="true" onblur="updateBudget('+b.id+',\'actual\',this.textContent)">'+money(b.actual)+'</td><td style="color:'+(diff>=0?'var(--green)':'var(--red)')+'">'+(diff>=0?'+':'')+money(diff)+'</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill '+clr+'" style="width:'+Math.min(pct,100)+'%"></div></div><span style="font-size:12px">'+pct+'%</span></div></td></tr>'; }).join('');
+  document.getElementById('sub-fin-budget').innerHTML = '<div class="card"><div class="card-header"><h3>\u9884\u7b97\u7ba1\u7406</h3><button class="btn btn-primary btn-sm" onclick="addBudget()">+ \u6dfb\u52a0\u7c7b\u522b</button></div><table><thead><tr><th>\u7c7b\u522b</th><th>\u9884\u7b97</th><th>\u5b9e\u9645</th><th>\u5dee\u5f02</th><th>\u6267\u884c\u7387</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
-function updateBudget(id,f,v){ const b=S.budgets.find(x=>x.id===id); if(b){b[f]=parseInt(v.replace(/[^0-9]/g,''))||0; saveState(); renderFinBudget();} }
-function addBudget() {
-  showModal(`<h3>添加预算类别</h3>
-    <div class="form-group"><label>类别名称</label><input id="m-cat"></div>
-    <div class="form-group"><label>月预算 (元)</label><input type="number" id="m-budget"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveBudget()">保存</button></div>`);
-}
-function saveBudget() {
-  S.budgets.push({ id:uid(), cat:document.getElementById('m-cat').value, budget:+document.getElementById('m-budget').value, actual:0 });
-  saveState(); closeModal(); renderFinBudget();
-}
-
+function updateBudget(id,f,v){ var b=S.budgets.find(function(x){return x.id===id;}); if(b){b[f]=parseInt(v.replace(/[^0-9]/g,''))||0; saveState(); renderFinBudget();} }
+function addBudget() { showModal('<h3>\u6dfb\u52a0\u9884\u7b97\u7c7b\u522b</h3><div class="form-group"><label>\u7c7b\u522b\u540d\u79f0</label><input id="m-cat"></div><div class="form-group"><label>\u6708\u9884\u7b97 (\u5143)</label><input type="number" id="m-budget"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveBudget()">\u4fdd\u5b58</button></div>'); }
+function saveBudget() { S.budgets.push({ id:uid(), cat:document.getElementById('m-cat').value, budget:+document.getElementById('m-budget').value, actual:0 }); saveState(); closeModal(); renderFinBudget(); }
 function renderFinInvest() {
-  let rows = S.investments.map(i => {
-    const pnl = (i.curPrice - i.buyPrice) * i.qty; const pnlPct = Math.round((i.curPrice-i.buyPrice)/i.buyPrice*100);
-    return `<tr>
-      <td contenteditable="true" onblur="updateInv(${i.id},'name',this.textContent)">${i.name}</td>
-      <td>${i.type}</td>
-      <td>${i.buyPrice.toFixed(2)}</td>
-      <td contenteditable="true" onblur="updateInvPrice(${i.id},this.textContent)">${i.curPrice.toFixed(2)}</td>
-      <td>${i.qty}</td>
-      <td style="color:${pnl>=0?'var(--green)':'var(--red)'}">${pnl>=0?'+':''}${money(pnl)} (${pnlPct}%)</td>
-      <td>${i.strategy}</td>
-      <td><button class="btn btn-sm btn-danger" onclick="delInv(${i.id})">删除</button></td>
-    </tr>`;
-  }).join('');
-  const totalPnl = S.investments.reduce((s,i)=>s+(i.curPrice-i.buyPrice)*i.qty,0);
-  document.getElementById('sub-fin-invest').innerHTML = `
-    <div class="stats-row">
-      <div class="stat-card"><div class="stat-value">${money(S.investments.reduce((s,i)=>s+i.buyPrice*i.qty,0))}</div><div class="stat-label">总投入</div></div>
-      <div class="stat-card"><div class="stat-value">${money(S.investments.reduce((s,i)=>s+i.curPrice*i.qty,0))}</div><div class="stat-label">当前市值</div></div>
-      <div class="stat-card"><div class="stat-value" style="color:${totalPnl>=0?'var(--green)':'var(--red)'}">${totalPnl>=0?'+':''}${money(totalPnl)}</div><div class="stat-label">总盈亏</div></div>
-    </div>
-    <div class="card"><div class="card-header"><h3>持仓明细</h3><button class="btn btn-primary btn-sm" onclick="addInvest()">+ 添加</button></div>
-    <div class="table-wrap"><table><thead><tr><th>标的</th><th>类型</th><th>买入价</th><th>现价</th><th>数量</th><th>盈亏</th><th>策略</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  var rows = S.investments.map(function(i) { var pnl=(i.curPrice-i.buyPrice)*i.qty; var pnlPct=Math.round((i.curPrice-i.buyPrice)/i.buyPrice*100); return '<tr><td contenteditable="true" onblur="updateInv('+i.id+',\'name\',this.textContent)">'+i.name+'</td><td>'+i.type+'</td><td>'+i.buyPrice.toFixed(2)+'</td><td contenteditable="true" onblur="updateInvPrice('+i.id+',this.textContent)">'+i.curPrice.toFixed(2)+'</td><td>'+i.qty+'</td><td style="color:'+(pnl>=0?'var(--green)':'var(--red)')+'">'+(pnl>=0?'+':'')+money(pnl)+' ('+pnlPct+'%)</td><td>'+i.strategy+'</td><td><button class="btn btn-sm btn-danger" onclick="delInv('+i.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+  var totalPnl = S.investments.reduce(function(s,i){return s+(i.curPrice-i.buyPrice)*i.qty;},0);
+  document.getElementById('sub-fin-invest').innerHTML = '<div class="stats-row"><div class="stat-card"><div class="stat-value">'+money(S.investments.reduce(function(s,i){return s+i.buyPrice*i.qty;},0))+'</div><div class="stat-label">\u603b\u6295\u5165</div></div><div class="stat-card"><div class="stat-value">'+money(S.investments.reduce(function(s,i){return s+i.curPrice*i.qty;},0))+'</div><div class="stat-label">\u5f53\u524d\u5e02\u503c</div></div><div class="stat-card"><div class="stat-value" style="color:'+(totalPnl>=0?'var(--green)':'var(--red)')+'">'+(totalPnl>=0?'+':'')+money(totalPnl)+'</div><div class="stat-label">\u603b\u76c8\u4e8f</div></div></div><div class="card"><div class="card-header"><h3>\u6301\u4ed3\u660e\u7ec6</h3><button class="btn btn-primary btn-sm" onclick="addInvest()">+ \u6dfb\u52a0</button></div><div class="table-wrap"><table><thead><tr><th>\u6807\u7684</th><th>\u7c7b\u578b</th><th>\u4e70\u5165\u4ef7</th><th>\u73b0\u4ef7</th><th>\u6570\u91cf</th><th>\u76c8\u4e8f</th><th>\u7b56\u7565</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
-function updateInv(id,f,v){ const i=S.investments.find(x=>x.id===id); if(i){i[f]=v; saveState();} }
-function updateInvPrice(id,v){ const i=S.investments.find(x=>x.id===id); if(i){i.curPrice=parseFloat(v)||0; saveState(); renderFinInvest();} }
-function delInv(id){ S.investments=S.investments.filter(i=>i.id!==id); saveState(); renderFinInvest(); }
-function addInvest() {
-  showModal(`<h3>添加投资标的</h3>
-    <div class="form-group"><label>标的名称</label><input id="m-name"></div>
-    <div class="form-group"><label>类型</label><input id="m-type" value="指数基金"></div>
-    <div class="form-group"><label>买入价</label><input type="number" step="0.01" id="m-buy"></div>
-    <div class="form-group"><label>当前价</label><input type="number" step="0.01" id="m-cur"></div>
-    <div class="form-group"><label>数量</label><input type="number" id="m-qty"></div>
-    <div class="form-group"><label>策略</label><input id="m-strategy" value="定投"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveInvest()">保存</button></div>`);
-}
-function saveInvest() {
-  S.investments.push({ id:uid(), name:document.getElementById('m-name').value, type:document.getElementById('m-type').value, buyPrice:+document.getElementById('m-buy').value, curPrice:+document.getElementById('m-cur').value, qty:+document.getElementById('m-qty').value, strategy:document.getElementById('m-strategy').value });
-  saveState(); closeModal(); renderFinInvest();
-}
-
+function updateInv(id,f,v){ var i=S.investments.find(function(x){return x.id===id;}); if(i){i[f]=v; saveState();} }
+function updateInvPrice(id,v){ var i=S.investments.find(function(x){return x.id===id;}); if(i){i.curPrice=parseFloat(v)||0; saveState(); renderFinInvest();} }
+function delInv(id){ S.investments=S.investments.filter(function(i){return i.id!==id;}); saveState(); renderFinInvest(); }
+function addInvest() { showModal('<h3>\u6dfb\u52a0\u6295\u8d44\u6807\u7684</h3><div class="form-group"><label>\u6807\u7684\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u7c7b\u578b</label><input id="m-type" value="\u6307\u6570\u57fa\u91d1"></div><div class="form-group"><label>\u4e70\u5165\u4ef7</label><input type="number" step="0.01" id="m-buy"></div><div class="form-group"><label>\u5f53\u524d\u4ef7</label><input type="number" step="0.01" id="m-cur"></div><div class="form-group"><label>\u6570\u91cf</label><input type="number" id="m-qty"></div><div class="form-group"><label>\u7b56\u7565</label><input id="m-strategy" value="\u5b9a\u6295"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveInvest()">\u4fdd\u5b58</button></div>'); }
+function saveInvest() { S.investments.push({ id:uid(), name:document.getElementById('m-name').value, type:document.getElementById('m-type').value, buyPrice:+document.getElementById('m-buy').value, curPrice:+document.getElementById('m-cur').value, qty:+document.getElementById('m-qty').value, strategy:document.getElementById('m-strategy').value }); saveState(); closeModal(); renderFinInvest(); }
 function renderFinBills() {
-  let rows = S.bills.map(b => `<tr>
-    <td contenteditable="true" onblur="updateBill(${b.id},'name',this.textContent)">${b.name}</td>
-    <td>${b.type}</td>
-    <td>${money(b.amount)}</td>
-    <td>${b.cycle}</td>
-    <td>${b.next}</td>
-    <td><span class="badge ${b.necessary?'badge-green':'badge-yellow'}">${b.necessary?'必要':'可省'}</span></td>
-    <td><button class="btn btn-sm btn-danger" onclick="delBill(${b.id})">删除</button></td>
-  </tr>`).join('');
-  const total = S.bills.filter(b=>b.cycle==='月').reduce((s,b)=>s+b.amount,0);
-  document.getElementById('sub-fin-bills').innerHTML = `
-    <div class="stats-row">
-      <div class="stat-card"><div class="stat-value">${money(total)}</div><div class="stat-label">月度固定支出</div></div>
-      <div class="stat-card"><div class="stat-value">${money(total*12)}</div><div class="stat-label">年度固定支出</div></div>
-      <div class="stat-card"><div class="stat-value">${money(S.bills.filter(b=>!b.necessary&&b.cycle==='月').reduce((s,b)=>s+b.amount,0))}</div><div class="stat-label">可优化金额/月</div></div>
-    </div>
-    <div class="card"><div class="card-header"><h3>账单与订阅</h3><button class="btn btn-primary btn-sm" onclick="addBill()">+ 添加</button></div>
-    <table><thead><tr><th>项目</th><th>类型</th><th>金额</th><th>周期</th><th>下次扣款</th><th>必要性</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  var rows = S.bills.map(function(b) { return '<tr><td contenteditable="true" onblur="updateBill('+b.id+',\'name\',this.textContent)">'+b.name+'</td><td>'+b.type+'</td><td>'+money(b.amount)+'</td><td>'+b.cycle+'</td><td>'+b.next+'</td><td><span class="badge '+(b.necessary?'badge-green':'badge-yellow')+'">'+(b.necessary?'\u5fc5\u8981':'\u53ef\u7701')+'</span></td><td><button class="btn btn-sm btn-danger" onclick="delBill('+b.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+  var total = S.bills.filter(function(b){return b.cycle==='\u6708';}).reduce(function(s,b){return s+b.amount;},0);
+  document.getElementById('sub-fin-bills').innerHTML = '<div class="stats-row"><div class="stat-card"><div class="stat-value">'+money(total)+'</div><div class="stat-label">\u6708\u5ea6\u56fa\u5b9a\u652f\u51fa</div></div><div class="stat-card"><div class="stat-value">'+money(total*12)+'</div><div class="stat-label">\u5e74\u5ea6\u56fa\u5b9a\u652f\u51fa</div></div><div class="stat-card"><div class="stat-value">'+money(S.bills.filter(function(b){return !b.necessary&&b.cycle==='\u6708';}).reduce(function(s,b){return s+b.amount;},0))+'</div><div class="stat-label">\u53ef\u4f18\u5316\u91d1\u989d/\u6708</div></div></div><div class="card"><div class="card-header"><h3>\u8d26\u5355\u4e0e\u8ba2\u9605</h3><button class="btn btn-primary btn-sm" onclick="addBill()">+ \u6dfb\u52a0</button></div><table><thead><tr><th>\u9879\u76ee</th><th>\u7c7b\u578b</th><th>\u91d1\u989d</th><th>\u5468\u671f</th><th>\u4e0b\u6b21\u6263\u6b3e</th><th>\u5fc5\u8981\u6027</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
-function updateBill(id,f,v){ const b=S.bills.find(x=>x.id===id); if(b){b[f]=v; saveState();} }
-function delBill(id){ S.bills=S.bills.filter(b=>b.id!==id); saveState(); renderFinBills(); }
-function addBill() {
-  showModal(`<h3>添加账单/订阅</h3>
-    <div class="form-group"><label>项目名称</label><input id="m-name"></div>
-    <div class="form-group"><label>类型</label><select id="m-type"><option>订阅</option><option>年度</option><option>季度</option></select></div>
-    <div class="form-group"><label>金额</label><input type="number" id="m-amount"></div>
-    <div class="form-group"><label>周期</label><select id="m-cycle"><option>月</option><option>季</option><option>年</option></select></div>
-    <div class="form-group"><label>下次扣款日期</label><input type="date" id="m-next"></div>
-    <div class="form-group"><label>是否必要</label><select id="m-nec"><option value="true">是</option><option value="false">否</option></select></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveBillFn()">保存</button></div>`);
-}
-function saveBillFn() {
-  S.bills.push({ id:uid(), name:document.getElementById('m-name').value, type:document.getElementById('m-type').value, amount:+document.getElementById('m-amount').value, cycle:document.getElementById('m-cycle').value, next:document.getElementById('m-next').value, necessary:document.getElementById('m-nec').value==='true' });
-  saveState(); closeModal(); renderFinBills();
-}
+function updateBill(id,f,v){ var b=S.bills.find(function(x){return x.id===id;}); if(b){b[f]=v; saveState();} }
+function delBill(id){ S.bills=S.bills.filter(function(b){return b.id!==id;}); saveState(); renderFinBills(); }
+function addBill() { showModal('<h3>\u6dfb\u52a0\u8d26\u5355/\u8ba2\u9605</h3><div class="form-group"><label>\u9879\u76ee\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u7c7b\u578b</label><select id="m-type"><option>\u8ba2\u9605</option><option>\u5e74\u5ea6</option><option>\u5b63\u5ea6</option></select></div><div class="form-group"><label>\u91d1\u989d</label><input type="number" id="m-amount"></div><div class="form-group"><label>\u5468\u671f</label><select id="m-cycle"><option>\u6708</option><option>\u5b63</option><option>\u5e74</option></select></div><div class="form-group"><label>\u4e0b\u6b21\u6263\u6b3e\u65e5\u671f</label><input type="date" id="m-next"></div><div class="form-group"><label>\u662f\u5426\u5fc5\u8981</label><select id="m-nec"><option value="true">\u662f</option><option value="false">\u5426</option></select></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveBillFn()">\u4fdd\u5b58</button></div>'); }
+function saveBillFn() { S.bills.push({ id:uid(), name:document.getElementById('m-name').value, type:document.getElementById('m-type').value, amount:+document.getElementById('m-amount').value, cycle:document.getElementById('m-cycle').value, next:document.getElementById('m-next').value, necessary:document.getElementById('m-nec').value==='true' }); saveState(); closeModal(); renderFinBills(); }
 
 // ---- WORK ----
 function renderWork() { renderWorkOkr(); renderWorkProjects(); renderWorkTasks(); renderWorkMeetings(); renderWorkReview(); }
-
 function renderWorkOkr() {
-  let html = '';
-  S.okrs.forEach(o => {
-    let krs = o.krs.map(kr => {
-      const pct = Math.min(Math.round(kr.current/kr.target*100),100);
-      return `<tr>
-        <td contenteditable="true" onblur="updateKr(${o.id},${kr.id},'name',this.textContent)">${kr.name}</td>
-        <td>${kr.target}</td>
-        <td contenteditable="true" onblur="updateKrNum(${o.id},${kr.id},this.textContent)">${kr.current}</td>
-        <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill accent" style="width:${pct}%"></div></div><span style="font-size:12px">${pct}%</span></div></td>
-        <td><span class="badge badge-${kr.confidence}">${kr.confidence==='green'?'有信心':kr.confidence==='yellow'?'有风险':'危险'}</span></td>
-      </tr>`;
-    }).join('');
-    html += `<div class="card"><div class="card-header"><h3>O: ${o.objective}</h3></div><table><thead><tr><th>关键结果</th><th>目标值</th><th>当前值</th><th>进度</th><th>信心</th></tr></thead><tbody>${krs}</tbody></table></div>`;
+  var html = '';
+  S.okrs.forEach(function(o) {
+    var krs = o.krs.map(function(kr) { var pct = Math.min(Math.round(kr.current/kr.target*100),100); return '<tr><td contenteditable="true" onblur="updateKr('+o.id+','+kr.id+',\'name\',this.textContent)">'+kr.name+'</td><td>'+kr.target+'</td><td contenteditable="true" onblur="updateKrNum('+o.id+','+kr.id+',this.textContent)">'+kr.current+'</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill accent" style="width:'+pct+'%"></div></div><span style="font-size:12px">'+pct+'%</span></div></td><td><span class="badge badge-'+kr.confidence+'">'+(kr.confidence==='green'?'\u6709\u4fe1\u5fc3':kr.confidence==='yellow'?'\u6709\u98ce\u9669':'\u5371\u9669')+'</span></td></tr>'; }).join('');
+    html += '<div class="card"><div class="card-header"><h3>O: '+o.objective+'</h3></div><table><thead><tr><th>\u5173\u952e\u7ed3\u679c</th><th>\u76ee\u6807\u503c</th><th>\u5f53\u524d\u503c</th><th>\u8fdb\u5ea6</th><th>\u4fe1\u5fc3</th></tr></thead><tbody>'+krs+'</tbody></table></div>';
   });
-  html += `<button class="btn btn-primary" onclick="addOkr()">+ 添加目标</button>`;
+  html += '<button class="btn btn-primary" onclick="addOkr()">+ \u6dfb\u52a0\u76ee\u6807</button>';
   document.getElementById('sub-work-okr').innerHTML = html;
 }
-function updateKr(oid,krid,f,v){ const o=S.okrs.find(x=>x.id===oid); if(o){const kr=o.krs.find(k=>k.id===krid); if(kr){kr[f]=v; saveState();}} }
-function updateKrNum(oid,krid,v){ const o=S.okrs.find(x=>x.id===oid); if(o){const kr=o.krs.find(k=>k.id===krid); if(kr){kr.current=parseFloat(v)||0; saveState(); renderWorkOkr();}} }
-function addOkr() {
-  showModal(`<h3>添加OKR目标</h3>
-    <div class="form-group"><label>目标 (Objective)</label><input id="m-obj"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveOkr()">保存</button></div>`);
-}
-function saveOkr() {
-  S.okrs.push({ id:uid(), objective:document.getElementById('m-obj').value, krs:[] });
-  saveState(); closeModal(); renderWorkOkr();
-}
-
+function updateKr(oid,krid,f,v){ var o=S.okrs.find(function(x){return x.id===oid;}); if(o){var kr=o.krs.find(function(k){return k.id===krid;}); if(kr){kr[f]=v; saveState();}} }
+function updateKrNum(oid,krid,v){ var o=S.okrs.find(function(x){return x.id===oid;}); if(o){var kr=o.krs.find(function(k){return k.id===krid;}); if(kr){kr.current=parseFloat(v)||0; saveState(); renderWorkOkr();}} }
+function addOkr() { showModal('<h3>\u6dfb\u52a0OKR\u76ee\u6807</h3><div class="form-group"><label>\u76ee\u6807 (Objective)</label><input id="m-obj"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveOkr()">\u4fdd\u5b58</button></div>'); }
+function saveOkr() { S.okrs.push({ id:uid(), objective:document.getElementById('m-obj').value, krs:[] }); saveState(); closeModal(); renderWorkOkr(); }
 function renderWorkProjects() {
-  let rows = S.projects.map(p => `<tr>
-    <td contenteditable="true" onblur="updateProj(${p.id},'name',this.textContent)">${p.name}</td>
-    <td>${p.role}</td>
-    <td>${statusBadge(p.status)}</td>
-    <td contenteditable="true" onblur="updateProj(${p.id},'next',this.textContent)">${p.next}</td>
-    <td>${p.deadline}</td>
-    <td>${riskTag(p.risk)}</td>
-    <td><button class="btn btn-sm btn-danger" onclick="delProj(${p.id})">删除</button></td>
-  </tr>`).join('');
-  document.getElementById('sub-work-projects').innerHTML = `
-    <div class="card"><div class="card-header"><h3>项目跟踪</h3><button class="btn btn-primary btn-sm" onclick="addProject()">+ 添加项目</button></div>
-    <div class="table-wrap"><table><thead><tr><th>项目</th><th>角色</th><th>状态</th><th>下一节点</th><th>截止</th><th>风险</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  var rows = S.projects.map(function(p) { return '<tr><td contenteditable="true" onblur="updateProj('+p.id+',\'name\',this.textContent)">'+p.name+'</td><td>'+p.role+'</td><td>'+statusBadge(p.status)+'</td><td contenteditable="true" onblur="updateProj('+p.id+',\'next\',this.textContent)">'+p.next+'</td><td>'+p.deadline+'</td><td>'+riskTag(p.risk)+'</td><td><button class="btn btn-sm btn-danger" onclick="delProj('+p.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+  document.getElementById('sub-work-projects').innerHTML = '<div class="card"><div class="card-header"><h3>\u9879\u76ee\u8ddf\u8e2a</h3><div class="card-header-actions"><button class="btn-note" onclick="addNoteForModule(\'\u5de5\u4f5c\u7ba1\u7406\')">\ud83d\udcdd \u6dfb\u52a0\u7b14\u8bb0</button><button class="btn btn-primary btn-sm" onclick="addProject()">+ \u6dfb\u52a0\u9879\u76ee</button></div></div><div class="table-wrap"><table><thead><tr><th>\u9879\u76ee</th><th>\u89d2\u8272</th><th>\u72b6\u6001</th><th>\u4e0b\u4e00\u8282\u70b9</th><th>\u622a\u6b62</th><th>\u98ce\u9669</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
-function updateProj(id,f,v){ const p=S.projects.find(x=>x.id===id); if(p){p[f]=v; saveState();} }
-function delProj(id){ S.projects=S.projects.filter(p=>p.id!==id); saveState(); renderWorkProjects(); }
-function addProject() {
-  showModal(`<h3>添加项目</h3>
-    <div class="form-group"><label>项目名称</label><input id="m-name"></div>
-    <div class="form-group"><label>角色</label><select id="m-role"><option>负责人</option><option>参与者</option><option>观察者</option></select></div>
-    <div class="form-group"><label>状态</label><select id="m-status"><option>进行中</option><option>等待中</option><option>受阻</option><option>已完成</option></select></div>
-    <div class="form-group"><label>下一节点</label><input id="m-next"></div>
-    <div class="form-group"><label>截止日期</label><input type="date" id="m-deadline"></div>
-    <div class="form-group"><label>风险等级</label><select id="m-risk"><option>低</option><option>中</option><option>高</option></select></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveProject()">保存</button></div>`);
-}
-function saveProject() {
-  S.projects.push({ id:uid(), name:document.getElementById('m-name').value, role:document.getElementById('m-role').value, status:document.getElementById('m-status').value, next:document.getElementById('m-next').value, deadline:document.getElementById('m-deadline').value, risk:document.getElementById('m-risk').value });
-  saveState(); closeModal(); renderWorkProjects();
-}
-
+function updateProj(id,f,v){ var p=S.projects.find(function(x){return x.id===id;}); if(p){p[f]=v; saveState();} }
+function delProj(id){ S.projects=S.projects.filter(function(p){return p.id!==id;}); saveState(); renderWorkProjects(); }
+function addProject() { showModal('<h3>\u6dfb\u52a0\u9879\u76ee</h3><div class="form-group"><label>\u9879\u76ee\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u89d2\u8272</label><select id="m-role"><option>\u8d1f\u8d23\u4eba</option><option>\u53c2\u4e0e\u8005</option><option>\u89c2\u5bdf\u8005</option></select></div><div class="form-group"><label>\u72b6\u6001</label><select id="m-status"><option>\u8fdb\u884c\u4e2d</option><option>\u7b49\u5f85\u4e2d</option><option>\u53d7\u963b</option><option>\u5df2\u5b8c\u6210</option></select></div><div class="form-group"><label>\u4e0b\u4e00\u8282\u70b9</label><input id="m-next"></div><div class="form-group"><label>\u622a\u6b62\u65e5\u671f</label><input type="date" id="m-deadline"></div><div class="form-group"><label>\u98ce\u9669\u7b49\u7ea7</label><select id="m-risk"><option>\u4f4e</option><option>\u4e2d</option><option>\u9ad8</option></select></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveProject()">\u4fdd\u5b58</button></div>'); }
+function saveProject() { S.projects.push({ id:uid(), name:document.getElementById('m-name').value, role:document.getElementById('m-role').value, status:document.getElementById('m-status').value, next:document.getElementById('m-next').value, deadline:document.getElementById('m-deadline').value, risk:document.getElementById('m-risk').value }); saveState(); closeModal(); renderWorkProjects(); }
 function renderWorkTasks() {
-  let rows = S.tasks.map(t => `<tr>
-    <td><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${t.id})"></td>
-    <td style="${t.done?'text-decoration:line-through;color:var(--text3)':''}" contenteditable="true" onblur="updateTask(${t.id},'name',this.textContent)">${t.name}</td>
-    <td>${priorityTag(t.priority)}</td>
-    <td>${t.time}</td>
-    <td><button class="btn btn-sm btn-danger" onclick="delTask(${t.id})">删除</button></td>
-  </tr>`).join('');
-  const done = S.tasks.filter(t=>t.done).length;
-  document.getElementById('sub-work-tasks').innerHTML = `
-    <div class="stats-row">
-      <div class="stat-card"><div class="stat-value">${S.tasks.length}</div><div class="stat-label">总任务</div></div>
-      <div class="stat-card"><div class="stat-value">${done}</div><div class="stat-label">已完成</div></div>
-      <div class="stat-card"><div class="stat-value">${S.tasks.length-done}</div><div class="stat-label">待完成</div></div>
-    </div>
-    <div class="card"><div class="card-header"><h3>本周任务</h3><button class="btn btn-primary btn-sm" onclick="addTask()">+ 添加任务</button></div>
-    <table><thead><tr><th></th><th>任务</th><th>优先级</th><th>预估时间</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  var rows = S.tasks.map(function(t) { return '<tr><td><input type="checkbox" '+(t.done?'checked':'')+' onchange="toggleTask('+t.id+')"></td><td style="'+(t.done?'text-decoration:line-through;color:var(--text3)':'')+'" contenteditable="true" onblur="updateTask('+t.id+',\'name\',this.textContent)">'+t.name+'</td><td>'+priorityTag(t.priority)+'</td><td>'+t.time+'</td><td><button class="btn btn-sm btn-danger" onclick="delTask('+t.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+  var done = S.tasks.filter(function(t){return t.done;}).length;
+  document.getElementById('sub-work-tasks').innerHTML = '<div class="stats-row"><div class="stat-card"><div class="stat-value">'+S.tasks.length+'</div><div class="stat-label">\u603b\u4efb\u52a1</div></div><div class="stat-card"><div class="stat-value">'+done+'</div><div class="stat-label">\u5df2\u5b8c\u6210</div></div><div class="stat-card"><div class="stat-value">'+(S.tasks.length-done)+'</div><div class="stat-label">\u5f85\u5b8c\u6210</div></div></div><div class="card"><div class="card-header"><h3>\u672c\u5468\u4efb\u52a1</h3><div class="card-header-actions"><button class="btn-note" onclick="addNoteForModule(\'\u5de5\u4f5c\u7ba1\u7406\')">\ud83d\udcdd \u6dfb\u52a0\u7b14\u8bb0</button><button class="btn btn-primary btn-sm" onclick="addTask()">+ \u6dfb\u52a0\u4efb\u52a1</button></div></div><table><thead><tr><th></th><th>\u4efb\u52a1</th><th>\u4f18\u5148\u7ea7</th><th>\u9884\u4f30\u65f6\u95f4</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
-function toggleTask(id){ const t=S.tasks.find(x=>x.id===id); if(t){t.done=!t.done; saveState(); renderWorkTasks(); renderDashboard();} }
-function updateTask(id,f,v){ const t=S.tasks.find(x=>x.id===id); if(t){t[f]=v; saveState();} }
-function delTask(id){ S.tasks=S.tasks.filter(t=>t.id!==id); saveState(); renderWorkTasks(); }
-function addTask() {
-  showModal(`<h3>添加任务</h3>
-    <div class="form-group"><label>任务名称</label><input id="m-name"></div>
-    <div class="form-group"><label>优先级</label><select id="m-pri"><option>高</option><option>中</option><option>低</option></select></div>
-    <div class="form-group"><label>预估时间</label><input id="m-time" placeholder="如 2h"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveTask()">保存</button></div>`);
-}
-function saveTask() {
-  S.tasks.push({ id:uid(), name:document.getElementById('m-name').value, priority:document.getElementById('m-pri').value, time:document.getElementById('m-time').value, done:false });
-  saveState(); closeModal(); renderWorkTasks();
-}
-
+function toggleTask(id){ var t=S.tasks.find(function(x){return x.id===id;}); if(t){t.done=!t.done; saveState(); renderWorkTasks(); renderDashboard();} }
+function updateTask(id,f,v){ var t=S.tasks.find(function(x){return x.id===id;}); if(t){t[f]=v; saveState();} }
+function delTask(id){ S.tasks=S.tasks.filter(function(t){return t.id!==id;}); saveState(); renderWorkTasks(); }
+function addTask() { showModal('<h3>\u6dfb\u52a0\u4efb\u52a1</h3><div class="form-group"><label>\u4efb\u52a1\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u4f18\u5148\u7ea7</label><select id="m-pri"><option>\u9ad8</option><option>\u4e2d</option><option>\u4f4e</option></select></div><div class="form-group"><label>\u9884\u4f30\u65f6\u95f4</label><input id="m-time" placeholder="\u5982 2h"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveTask()">\u4fdd\u5b58</button></div>'); }
+function saveTask() { S.tasks.push({ id:uid(), name:document.getElementById('m-name').value, priority:document.getElementById('m-pri').value, time:document.getElementById('m-time').value, done:false }); saveState(); closeModal(); renderWorkTasks(); }
 function renderWorkMeetings() {
-  let html = '';
-  S.meetings.forEach(m => {
-    let acts = m.actions.map(a => `<div style="font-size:12px;padding:4px 0">📌 ${a.item} → ${a.who} (${a.deadline})</div>`).join('');
-    html += `<div class="card">
-      <div class="card-header"><h3>${m.title}</h3><span style="font-size:12px;color:var(--text3)">${m.date} | ${m.duration} | ${m.people}</span></div>
-      <div style="font-size:13px;margin-bottom:8px"><strong>讨论要点：</strong>${m.points}</div>
-      <div style="font-size:13px;margin-bottom:8px"><strong>决策：</strong>${m.decisions}</div>
-      <div style="font-size:13px"><strong>Action Items：</strong>${acts}</div>
-    </div>`;
-  });
-  html += `<button class="btn btn-primary" onclick="addMeeting()">+ 添加会议记录</button>`;
+  var html = '';
+  S.meetings.forEach(function(m) { var acts = m.actions.map(function(a) { return '<div style="font-size:12px;padding:4px 0">\ud83d\udccc '+a.item+' \u2192 '+a.who+' ('+a.deadline+')</div>'; }).join(''); html += '<div class="card"><div class="card-header"><h3>'+m.title+'</h3><span style="font-size:12px;color:var(--text3)">'+m.date+' | '+m.duration+' | '+m.people+'</span></div><div style="font-size:13px;margin-bottom:8px"><strong>\u8ba8\u8bba\u8981\u70b9\uff1a</strong>'+m.points+'</div><div style="font-size:13px;margin-bottom:8px"><strong>\u51b3\u7b56\uff1a</strong>'+m.decisions+'</div><div style="font-size:13px"><strong>Action Items\uff1a</strong>'+acts+'</div></div>'; });
+  html += '<button class="btn btn-primary" onclick="addMeeting()">+ \u6dfb\u52a0\u4f1a\u8bae\u8bb0\u5f55</button>';
   document.getElementById('sub-work-meetings').innerHTML = html;
 }
-function addMeeting() {
-  showModal(`<h3>添加会议记录</h3>
-    <div class="form-group"><label>会议主题</label><input id="m-title"></div>
-    <div class="form-group"><label>日期</label><input type="date" id="m-date"></div>
-    <div class="form-group"><label>参与人</label><input id="m-people"></div>
-    <div class="form-group"><label>时长</label><input id="m-dur" placeholder="如 30min"></div>
-    <div class="form-group"><label>讨论要点</label><textarea id="m-points"></textarea></div>
-    <div class="form-group"><label>决策事项</label><textarea id="m-decisions"></textarea></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveMeeting()">保存</button></div>`);
-}
-function saveMeeting() {
-  S.meetings.push({ id:uid(), title:document.getElementById('m-title').value, date:document.getElementById('m-date').value, people:document.getElementById('m-people').value, duration:document.getElementById('m-dur').value, points:document.getElementById('m-points').value, decisions:document.getElementById('m-decisions').value, actions:[] });
-  saveState(); closeModal(); renderWorkMeetings();
-}
-
+function addMeeting() { showModal('<h3>\u6dfb\u52a0\u4f1a\u8bae\u8bb0\u5f55</h3><div class="form-group"><label>\u4f1a\u8bae\u4e3b\u9898</label><input id="m-title"></div><div class="form-group"><label>\u65e5\u671f</label><input type="date" id="m-date"></div><div class="form-group"><label>\u53c2\u4e0e\u4eba</label><input id="m-people"></div><div class="form-group"><label>\u65f6\u957f</label><input id="m-dur" placeholder="\u5982 30min"></div><div class="form-group"><label>\u8ba8\u8bba\u8981\u70b9</label><textarea id="m-points"></textarea></div><div class="form-group"><label>\u51b3\u7b56\u4e8b\u9879</label><textarea id="m-decisions"></textarea></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveMeeting()">\u4fdd\u5b58</button></div>'); }
+function saveMeeting() { S.meetings.push({ id:uid(), title:document.getElementById('m-title').value, date:document.getElementById('m-date').value, people:document.getElementById('m-people').value, duration:document.getElementById('m-dur').value, points:document.getElementById('m-points').value, decisions:document.getElementById('m-decisions').value, actions:[] }); saveState(); closeModal(); renderWorkMeetings(); }
 function renderWorkReview() {
-  const r = S.workReview;
-  document.getElementById('sub-work-review').innerHTML = `
-    <div class="card"><h3 style="margin-bottom:16px">周复盘</h3>
-      <div class="review-section"><h4>本周完成</h4><textarea onblur="S.workReview.completed=this.value;saveState()">${r.completed}</textarea></div>
-      <div class="review-section"><h4>本周未完成（原因）</h4><textarea onblur="S.workReview.uncompleted=this.value;saveState()">${r.uncompleted}</textarea></div>
-      <div class="review-section"><h4>本周最大收获</h4><textarea onblur="S.workReview.gain=this.value;saveState()">${r.gain}</textarea></div>
-      <div class="review-section"><h4>下周重点</h4><textarea onblur="S.workReview.nextWeek=this.value;saveState()">${r.nextWeek}</textarea></div>
-    </div>`;
+  var r = S.workReview;
+  document.getElementById('sub-work-review').innerHTML = '<div class="card"><div class="card-header"><h3>\u5468\u590d\u76d8</h3><button class="btn-note" onclick="addNoteForModule(\'\u5de5\u4f5c\u7ba1\u7406\')">\ud83d\udcdd \u6dfb\u52a0\u7b14\u8bb0</button></div><div class="review-section"><h4>\u672c\u5468\u5b8c\u6210</h4><textarea onblur="S.workReview.completed=this.value;saveState()">'+r.completed+'</textarea></div><div class="review-section"><h4>\u672c\u5468\u672a\u5b8c\u6210\uff08\u539f\u56e0\uff09</h4><textarea onblur="S.workReview.uncompleted=this.value;saveState()">'+r.uncompleted+'</textarea></div><div class="review-section"><h4>\u672c\u5468\u6700\u5927\u6536\u83b7</h4><textarea onblur="S.workReview.gain=this.value;saveState()">'+r.gain+'</textarea></div><div class="review-section"><h4>\u4e0b\u5468\u91cd\u70b9</h4><textarea onblur="S.workReview.nextWeek=this.value;saveState()">'+r.nextWeek+'</textarea></div></div>';
 }
 
 // ---- LIFE ----
 function renderLife() { renderLifeHealth(); renderLifeExercise(); renderLifeDiet(); renderLifeSocial(); renderLifeTravel(); renderLifeRitual(); }
-
 function renderLifeHealth() {
-  const h = S.health;
-  let checks = S.healthChecks.map(c => `<tr>
-    <td>${c.name}</td><td>${c.freq}</td><td>${c.last}</td><td>${c.next}</td>
-  </tr>`).join('');
-  document.getElementById('sub-life-health').innerHTML = `
-    <div class="stats-row">
-      <div class="stat-card"><div class="stat-value">${h.weight}<span style="font-size:14px">kg</span></div><div class="stat-label">体重 (目标 ${h.weightGoal}kg)</div></div>
-      <div class="stat-card"><div class="stat-value">${h.fat}<span style="font-size:14px">%</span></div><div class="stat-label">体脂率 (目标 ${h.fatGoal}%)</div></div>
-      <div class="stat-card"><div class="stat-value">${h.bmi}</div><div class="stat-label">BMI</div></div>
-      <div class="stat-card"><div class="stat-value">${h.hr}<span style="font-size:14px">bpm</span></div><div class="stat-label">静息心率</div></div>
-      <div class="stat-card"><div class="stat-value">${h.sleep}<span style="font-size:14px">h</span></div><div class="stat-label">平均睡眠</div></div>
-    </div>
-    <div class="card"><h3 style="margin-bottom:12px">更新健康数据</h3>
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px">
-        <div class="form-group"><label>体重(kg)</label><input type="number" step="0.1" value="${h.weight}" onchange="S.health.weight=+this.value;saveState();renderLifeHealth()"></div>
-        <div class="form-group"><label>体脂(%)</label><input type="number" step="0.1" value="${h.fat}" onchange="S.health.fat=+this.value;saveState();renderLifeHealth()"></div>
-        <div class="form-group"><label>心率(bpm)</label><input type="number" value="${h.hr}" onchange="S.health.hr=+this.value;saveState();renderLifeHealth()"></div>
-        <div class="form-group"><label>睡眠(h)</label><input type="number" step="0.1" value="${h.sleep}" onchange="S.health.sleep=+this.value;saveState();renderLifeHealth()"></div>
-        <div class="form-group"><label>BMI</label><input type="number" step="0.1" value="${h.bmi}" onchange="S.health.bmi=+this.value;saveState();renderLifeHealth()"></div>
-      </div>
-    </div>
-    <div class="card"><div class="card-header"><h3>年度健康检查</h3></div>
-    <table><thead><tr><th>项目</th><th>频率</th><th>上次</th><th>下次</th></tr></thead><tbody>${checks}</tbody></table></div>`;
+  var h = S.health;
+  var checks = S.healthChecks.map(function(c) { return '<tr><td>'+c.name+'</td><td>'+c.freq+'</td><td>'+c.last+'</td><td>'+c.next+'</td></tr>'; }).join('');
+  document.getElementById('sub-life-health').innerHTML = '<div class="stats-row"><div class="stat-card"><div class="stat-value">'+h.weight+'<span style="font-size:14px">kg</span></div><div class="stat-label">\u4f53\u91cd (\u76ee\u6807 '+h.weightGoal+'kg)</div></div><div class="stat-card"><div class="stat-value">'+h.fat+'<span style="font-size:14px">%</span></div><div class="stat-label">\u4f53\u8102\u7387 (\u76ee\u6807 '+h.fatGoal+'%)</div></div><div class="stat-card"><div class="stat-value">'+h.bmi+'</div><div class="stat-label">BMI</div></div><div class="stat-card"><div class="stat-value">'+h.hr+'<span style="font-size:14px">bpm</span></div><div class="stat-label">\u9759\u606f\u5fc3\u7387</div></div><div class="stat-card"><div class="stat-value">'+h.sleep+'<span style="font-size:14px">h</span></div><div class="stat-label">\u5e73\u5747\u7761\u7720</div></div></div><div class="card"><h3 style="margin-bottom:12px">\u66f4\u65b0\u5065\u5eb7\u6570\u636e</h3><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px"><div class="form-group"><label>\u4f53\u91cd(kg)</label><input type="number" step="0.1" value="'+h.weight+'" onchange="S.health.weight=+this.value;saveState();renderLifeHealth()"></div><div class="form-group"><label>\u4f53\u8102(%)</label><input type="number" step="0.1" value="'+h.fat+'" onchange="S.health.fat=+this.value;saveState();renderLifeHealth()"></div><div class="form-group"><label>\u5fc3\u7387(bpm)</label><input type="number" value="'+h.hr+'" onchange="S.health.hr=+this.value;saveState();renderLifeHealth()"></div><div class="form-group"><label>\u7761\u7720(h)</label><input type="number" step="0.1" value="'+h.sleep+'" onchange="S.health.sleep=+this.value;saveState();renderLifeHealth()"></div><div class="form-group"><label>BMI</label><input type="number" step="0.1" value="'+h.bmi+'" onchange="S.health.bmi=+this.value;saveState();renderLifeHealth()"></div></div></div><div class="card"><div class="card-header"><h3>\u5e74\u5ea6\u5065\u5eb7\u68c0\u67e5</h3><button class="btn-note" onclick="addNoteForModule(\'\u751f\u6d3b\u7ba1\u7406\')">\ud83d\udcdd \u6dfb\u52a0\u7b14\u8bb0</button></div><table><thead><tr><th>\u9879\u76ee</th><th>\u9891\u7387</th><th>\u4e0a\u6b21</th><th>\u4e0b\u6b21</th></tr></thead><tbody>'+checks+'</tbody></table></div>';
 }
-
 function renderLifeExercise() {
-  let rows = S.exercises.map(e => `<tr>
-    <td>${e.date}</td>
-    <td>${e.type}</td>
-    <td>${e.duration}</td>
-    <td><span class="badge badge-${e.intensity==='高'?'red':e.intensity==='中'?'yellow':'green'}">${e.intensity}</span></td>
-    <td contenteditable="true" onblur="updateEx(${e.id},'note',this.textContent)">${e.note}</td>
-    <td><button class="btn btn-sm btn-danger" onclick="delEx(${e.id})">删除</button></td>
-  </tr>`).join('');
-  let goals = S.exerciseGoals.map(g => `<tr>
-    <td>${g.name}</td><td>${g.current}</td><td>${g.target}</td>
-  </tr>`).join('');
-  document.getElementById('sub-life-exercise').innerHTML = `
-    <div class="card"><div class="card-header"><h3>运动记录</h3><button class="btn btn-primary btn-sm" onclick="addExercise()">+ 添加</button></div>
-    <table><thead><tr><th>日期</th><th>类型</th><th>时长</th><th>强度</th><th>备注</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="card"><h3 style="margin-bottom:12px">运动目标</h3>
-    <table><thead><tr><th>目标</th><th>当前</th><th>目标值</th></tr></thead><tbody>${goals}</tbody></table></div>`;
+  var rows = S.exercises.map(function(e) { return '<tr><td>'+e.date+'</td><td>'+e.type+'</td><td>'+e.duration+'</td><td><span class="badge badge-'+(e.intensity==='\u9ad8'?'red':e.intensity==='\u4e2d'?'yellow':'green')+'">'+e.intensity+'</span></td><td contenteditable="true" onblur="updateEx('+e.id+',\'note\',this.textContent)">'+e.note+'</td><td><button class="btn btn-sm btn-danger" onclick="delEx('+e.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+  var goals = S.exerciseGoals.map(function(g) { return '<tr><td>'+g.name+'</td><td>'+g.current+'</td><td>'+g.target+'</td></tr>'; }).join('');
+  document.getElementById('sub-life-exercise').innerHTML = '<div class="card"><div class="card-header"><h3>\u8fd0\u52a8\u8bb0\u5f55</h3><button class="btn btn-primary btn-sm" onclick="addExercise()">+ \u6dfb\u52a0</button></div><table><thead><tr><th>\u65e5\u671f</th><th>\u7c7b\u578b</th><th>\u65f6\u957f</th><th>\u5f3a\u5ea6</th><th>\u5907\u6ce8</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="card"><h3 style="margin-bottom:12px">\u8fd0\u52a8\u76ee\u6807</h3><table><thead><tr><th>\u76ee\u6807</th><th>\u5f53\u524d</th><th>\u76ee\u6807\u503c</th></tr></thead><tbody>'+goals+'</tbody></table></div>';
 }
-function updateEx(id,f,v){ const e=S.exercises.find(x=>x.id===id); if(e){e[f]=v; saveState();} }
-function delEx(id){ S.exercises=S.exercises.filter(e=>e.id!==id); saveState(); renderLifeExercise(); }
-function addExercise() {
-  showModal(`<h3>添加运动记录</h3>
-    <div class="form-group"><label>日期</label><input id="m-date" placeholder="如 06-05"></div>
-    <div class="form-group"><label>类型</label><select id="m-type"><option>跑步</option><option>力量训练</option><option>瑜伽</option><option>游泳</option><option>骑行</option><option>其他</option></select></div>
-    <div class="form-group"><label>时长</label><input id="m-dur" placeholder="如 30min"></div>
-    <div class="form-group"><label>强度</label><select id="m-int"><option>低</option><option>中</option><option>高</option></select></div>
-    <div class="form-group"><label>备注</label><input id="m-note"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveExercise()">保存</button></div>`);
-}
-function saveExercise() {
-  S.exercises.push({ id:uid(), date:document.getElementById('m-date').value, type:document.getElementById('m-type').value, duration:document.getElementById('m-dur').value, intensity:document.getElementById('m-int').value, note:document.getElementById('m-note').value });
-  saveState(); closeModal(); renderLifeExercise();
-}
-
+function updateEx(id,f,v){ var e=S.exercises.find(function(x){return x.id===id;}); if(e){e[f]=v; saveState();} }
+function delEx(id){ S.exercises=S.exercises.filter(function(e){return e.id!==id;}); saveState(); renderLifeExercise(); }
+function addExercise() { showModal('<h3>\u6dfb\u52a0\u8fd0\u52a8\u8bb0\u5f55</h3><div class="form-group"><label>\u65e5\u671f</label><input id="m-date" placeholder="\u5982 06-05"></div><div class="form-group"><label>\u7c7b\u578b</label><select id="m-type"><option>\u8dd1\u6b65</option><option>\u529b\u91cf\u8bad\u7ec3</option><option>\u745c\u4f3d</option><option>\u6e38\u6cf3</option><option>\u9a91\u884c</option><option>\u5176\u4ed6</option></select></div><div class="form-group"><label>\u65f6\u957f</label><input id="m-dur" placeholder="\u5982 30min"></div><div class="form-group"><label>\u5f3a\u5ea6</label><select id="m-int"><option>\u4f4e</option><option>\u4e2d</option><option>\u9ad8</option></select></div><div class="form-group"><label>\u5907\u6ce8</label><input id="m-note"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveExercise()">\u4fdd\u5b58</button></div>'); }
+function saveExercise() { S.exercises.push({ id:uid(), date:document.getElementById('m-date').value, type:document.getElementById('m-type').value, duration:document.getElementById('m-dur').value, intensity:document.getElementById('m-int').value, note:document.getElementById('m-note').value }); saveState(); closeModal(); renderLifeExercise(); }
 function renderLifeDiet() {
-  let principles = S.dietPrinciples.map((p,i) => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="color:var(--green)">✓</span><span style="font-size:13px">${p}</span></div>`).join('');
-  let weeks = S.dietWeeks.map(w => `<tr><td>${w.week}</td><td>${w.eatOut}</td><td>${w.delivery}</td><td>${w.eatOut+w.delivery<=3?'✅':'⚠️'}</td></tr>`).join('');
-  document.getElementById('sub-life-diet').innerHTML = `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
-      <div class="card"><h3 style="margin-bottom:12px">饮食原则</h3>${principles}</div>
-      <div class="card"><h3 style="margin-bottom:12px">本周外食/外卖控制</h3>
-        <table><thead><tr><th>周次</th><th>外食</th><th>外卖</th><th>评价</th></tr></thead><tbody>${weeks}</tbody></table>
-      </div>
-    </div>
-    <div class="card"><h3 style="margin-bottom:12px">今日饮食记录</h3>
-      <div id="meal-log"></div>
-      <div style="display:flex;gap:8px;margin-top:12px">
-        <input id="meal-input" style="flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px" placeholder="记录一餐，如：午餐 - 鸡胸肉沙拉 + 全麦面包">
-        <button class="btn btn-primary" onclick="addMeal()">记录</button>
-      </div>
-      <div id="meal-list" style="margin-top:12px"></div>
-    </div>`;
+  var principles = S.dietPrinciples.map(function(p) { return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="color:var(--green)">\u2713</span><span style="font-size:13px">'+p+'</span></div>'; }).join('');
+  var weeks = S.dietWeeks.map(function(w) { return '<tr><td>'+w.week+'</td><td>'+w.eatOut+'</td><td>'+w.delivery+'</td><td>'+(w.eatOut+w.delivery<=3?'\u2705':'\u26a0\ufe0f')+'</td></tr>'; }).join('');
+  document.getElementById('sub-life-diet').innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px"><div class="card"><h3 style="margin-bottom:12px">\u996e\u98df\u539f\u5219</h3>'+principles+'</div><div class="card"><h3 style="margin-bottom:12px">\u672c\u5468\u5916\u98df/\u5916\u5356\u63a7\u5236</h3><table><thead><tr><th>\u5468\u6b21</th><th>\u5916\u98df</th><th>\u5916\u5356</th><th>\u8bc4\u4ef7</th></tr></thead><tbody>'+weeks+'</tbody></table></div></div><div class="card"><h3 style="margin-bottom:12px">\u4eca\u65e5\u996e\u98df\u8bb0\u5f55</h3><div id="meal-log"></div><div style="display:flex;gap:8px;margin-top:12px"><input id="meal-input" style="flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px" placeholder="\u8bb0\u5f55\u4e00\u9910\uff0c\u5982\uff1a\u5348\u9910 - \u9e21\u80f8\u8089\u6c99\u62c9 + \u5168\u9ea6\u9762\u5305"><button class="btn btn-primary" onclick="addMeal()">\u8bb0\u5f55</button></div><div id="meal-list" style="margin-top:12px"></div></div>';
   renderMeals();
 }
-let todayMeals = JSON.parse(localStorage.getItem('pms_meals')||'[]');
+var todayMeals = JSON.parse(localStorage.getItem('pms_meals')||'[]');
 function renderMeals() {
-  const el = document.getElementById('meal-list'); if(!el) return;
-  el.innerHTML = todayMeals.map((m,i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${m}</span><button class="btn btn-sm btn-danger" onclick="todayMeals.splice(${i},1);localStorage.setItem('pms_meals',JSON.stringify(todayMeals));renderMeals()">删除</button></div>`).join('');
+  var el = document.getElementById('meal-list'); if(!el) return;
+  el.innerHTML = todayMeals.map(function(m,i) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>'+m+'</span><button class="btn btn-sm btn-danger" onclick="todayMeals.splice('+i+',1);localStorage.setItem(\'pms_meals\',JSON.stringify(todayMeals));renderMeals()">\u5220\u9664</button></div>'; }).join('');
 }
-function addMeal() {
-  const v = document.getElementById('meal-input').value; if(!v) return;
-  todayMeals.push(v); localStorage.setItem('pms_meals',JSON.stringify(todayMeals));
-  document.getElementById('meal-input').value = ''; renderMeals();
-}
-
+function addMeal() { var v = document.getElementById('meal-input').value; if(!v) return; todayMeals.push(v); localStorage.setItem('pms_meals',JSON.stringify(todayMeals)); document.getElementById('meal-input').value = ''; renderMeals(); }
 function renderLifeSocial() {
-  let rows = S.socials.map(s => `<tr>
-    <td contenteditable="true" onblur="updateSoc(${s.id},'who',this.textContent)" style="font-weight:500">${s.who}</td>
-    <td>${s.lastContact}</td>
-    <td contenteditable="true" onblur="updateSoc(${s.id},'plan',this.textContent)">${s.plan}</td>
-    <td contenteditable="true" onblur="updateSoc(${s.id},'note',this.textContent)">${s.note}</td>
-    <td><button class="btn btn-sm btn-danger" onclick="delSoc(${s.id})">删除</button></td>
-  </tr>`).join('');
-  document.getElementById('sub-life-social').innerHTML = `
-    <div class="card"><div class="card-header"><h3>重要关系维护</h3><button class="btn btn-primary btn-sm" onclick="addSocial()">+ 添加</button></div>
-    <table><thead><tr><th>对象</th><th>上次联系</th><th>计划行动</th><th>备注</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  var rows = S.socials.map(function(s) { return '<tr><td contenteditable="true" onblur="updateSoc('+s.id+',\'who\',this.textContent)" style="font-weight:500">'+s.who+'</td><td>'+s.lastContact+'</td><td contenteditable="true" onblur="updateSoc('+s.id+',\'plan\',this.textContent)">'+s.plan+'</td><td contenteditable="true" onblur="updateSoc('+s.id+',\'note\',this.textContent)">'+s.note+'</td><td><button class="btn btn-sm btn-danger" onclick="delSoc('+s.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+  document.getElementById('sub-life-social').innerHTML = '<div class="card"><div class="card-header"><h3>\u91cd\u8981\u5173\u7cfb\u7ef4\u62a4</h3><button class="btn btn-primary btn-sm" onclick="addSocial()">+ \u6dfb\u52a0</button></div><table><thead><tr><th>\u5bf9\u8c61</th><th>\u4e0a\u6b21\u8054\u7cfb</th><th>\u8ba1\u5212\u884c\u52a8</th><th>\u5907\u6ce8</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
-function updateSoc(id,f,v){ const s=S.socials.find(x=>x.id===id); if(s){s[f]=v; saveState();} }
-function delSoc(id){ S.socials=S.socials.filter(s=>s.id!==id); saveState(); renderLifeSocial(); }
-function addSocial() {
-  showModal(`<h3>添加社交关系</h3>
-    <div class="form-group"><label>对象</label><input id="m-who"></div>
-    <div class="form-group"><label>上次联系</label><input id="m-last" placeholder="如 06-01"></div>
-    <div class="form-group"><label>计划行动</label><input id="m-plan"></div>
-    <div class="form-group"><label>备注</label><input id="m-note"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveSocial()">保存</button></div>`);
-}
-function saveSocial() {
-  S.socials.push({ id:uid(), who:document.getElementById('m-who').value, lastContact:document.getElementById('m-last').value, plan:document.getElementById('m-plan').value, note:document.getElementById('m-note').value });
-  saveState(); closeModal(); renderLifeSocial();
-}
-
+function updateSoc(id,f,v){ var s=S.socials.find(function(x){return x.id===id;}); if(s){s[f]=v; saveState();} }
+function delSoc(id){ S.socials=S.socials.filter(function(s){return s.id!==id;}); saveState(); renderLifeSocial(); }
+function addSocial() { showModal('<h3>\u6dfb\u52a0\u793e\u4ea4\u5173\u7cfb</h3><div class="form-group"><label>\u5bf9\u8c61</label><input id="m-who"></div><div class="form-group"><label>\u4e0a\u6b21\u8054\u7cfb</label><input id="m-last" placeholder="\u5982 06-01"></div><div class="form-group"><label>\u8ba1\u5212\u884c\u52a8</label><input id="m-plan"></div><div class="form-group"><label>\u5907\u6ce8</label><input id="m-note"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveSocial()">\u4fdd\u5b58</button></div>'); }
+function saveSocial() { S.socials.push({ id:uid(), who:document.getElementById('m-who').value, lastContact:document.getElementById('m-last').value, plan:document.getElementById('m-plan').value, note:document.getElementById('m-note').value }); saveState(); closeModal(); renderLifeSocial(); }
 function renderLifeTravel() {
-  let rows = S.travels.map(t => {
-    const stMap = {'已完成':'green','计划中':'yellow','构想中':'blue'};
-    return `<tr>
-      <td contenteditable="true" onblur="updateTrav(${t.id},'dest',this.textContent)" style="font-weight:500">${t.dest}</td>
-      <td>${t.time}</td><td>${t.days}天</td><td>${money(t.budget)}</td>
-      <td>${statusBadge(t.status)}</td>
-      <td contenteditable="true" onblur="updateTrav(${t.id},'note',this.textContent)">${t.note}</td>
-      <td><button class="btn btn-sm btn-danger" onclick="delTrav(${t.id})">删除</button></td>
-    </tr>`;
-  }).join('');
-  const totalBudget = S.travels.filter(t=>t.status!=='已完成').reduce((s,t)=>s+t.budget,0);
-  document.getElementById('sub-life-travel').innerHTML = `
-    <div class="stats-row">
-      <div class="stat-card"><div class="stat-value">${S.travels.filter(t=>t.status==='已完成').length}</div><div class="stat-label">已完成旅行</div></div>
-      <div class="stat-card"><div class="stat-value">${S.travels.filter(t=>t.status==='计划中').length}</div><div class="stat-label">计划中</div></div>
-      <div class="stat-card"><div class="stat-value">${money(totalBudget)}</div><div class="stat-label">预计花费</div></div>
-    </div>
-    <div class="card"><div class="card-header"><h3>旅行计划</h3><button class="btn btn-primary btn-sm" onclick="addTravel()">+ 添加</button></div>
-    <div class="table-wrap"><table><thead><tr><th>目的地</th><th>时间</th><th>天数</th><th>预算</th><th>状态</th><th>备注</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  var rows = S.travels.map(function(t) { return '<tr><td contenteditable="true" onblur="updateTrav('+t.id+',\'dest\',this.textContent)" style="font-weight:500">'+t.dest+'</td><td>'+t.time+'</td><td>'+t.days+'\u5929</td><td>'+money(t.budget)+'</td><td>'+statusBadge(t.status)+'</td><td contenteditable="true" onblur="updateTrav('+t.id+',\'note\',this.textContent)">'+t.note+'</td><td><button class="btn btn-sm btn-danger" onclick="delTrav('+t.id+')">\u5220\u9664</button></td></tr>'; }).join('');
+  var totalBudget = S.travels.filter(function(t){return t.status!=='\u5df2\u5b8c\u6210';}).reduce(function(s,t){return s+t.budget;},0);
+  document.getElementById('sub-life-travel').innerHTML = '<div class="stats-row"><div class="stat-card"><div class="stat-value">'+S.travels.filter(function(t){return t.status==='\u5df2\u5b8c\u6210';}).length+'</div><div class="stat-label">\u5df2\u5b8c\u6210\u65c5\u884c</div></div><div class="stat-card"><div class="stat-value">'+S.travels.filter(function(t){return t.status==='\u8ba1\u5212\u4e2d';}).length+'</div><div class="stat-label">\u8ba1\u5212\u4e2d</div></div><div class="stat-card"><div class="stat-value">'+money(totalBudget)+'</div><div class="stat-label">\u9884\u8ba1\u82b1\u8d39</div></div></div><div class="card"><div class="card-header"><h3>\u65c5\u884c\u8ba1\u5212</h3><div class="card-header-actions"><button class="btn-note" onclick="addNoteForModule(\'\u751f\u6d3b\u7ba1\u7406\')">\ud83d\udcdd \u6dfb\u52a0\u7b14\u8bb0</button><button class="btn btn-primary btn-sm" onclick="addTravel()">+ \u6dfb\u52a0</button></div></div><div class="table-wrap"><table><thead><tr><th>\u76ee\u7684\u5730</th><th>\u65f6\u95f4</th><th>\u5929\u6570</th><th>\u9884\u7b97</th><th>\u72b6\u6001</th><th>\u5907\u6ce8</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
-function updateTrav(id,f,v){ const t=S.travels.find(x=>x.id===id); if(t){t[f]=v; saveState();} }
-function delTrav(id){ S.travels=S.travels.filter(t=>t.id!==id); saveState(); renderLifeTravel(); }
-function addTravel() {
-  showModal(`<h3>添加旅行计划</h3>
-    <div class="form-group"><label>目的地</label><input id="m-dest"></div>
-    <div class="form-group"><label>计划时间</label><input id="m-time" placeholder="如 2026-08"></div>
-    <div class="form-group"><label>天数</label><input type="number" id="m-days"></div>
-    <div class="form-group"><label>预算 (元)</label><input type="number" id="m-budget"></div>
-    <div class="form-group"><label>状态</label><select id="m-status"><option>构想中</option><option>计划中</option><option>已完成</option></select></div>
-    <div class="form-group"><label>备注</label><input id="m-note"></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveTravel()">保存</button></div>`);
+function updateTrav(id,f,v){ var t=S.travels.find(function(x){return x.id===id;}); if(t){t[f]=v; saveState();} }
+function delTrav(id){ S.travels=S.travels.filter(function(t){return t.id!==id;}); saveState(); renderLifeTravel(); }
+function addTravel() { showModal('<h3>\u6dfb\u52a0\u65c5\u884c\u8ba1\u5212</h3><div class="form-group"><label>\u76ee\u7684\u5730</label><input id="m-dest"></div><div class="form-group"><label>\u8ba1\u5212\u65f6\u95f4</label><input id="m-time" placeholder="\u5982 2026-08"></div><div class="form-group"><label>\u5929\u6570</label><input type="number" id="m-days"></div><div class="form-group"><label>\u9884\u7b97 (\u5143)</label><input type="number" id="m-budget"></div><div class="form-group"><label>\u72b6\u6001</label><select id="m-status"><option>\u6784\u60f3\u4e2d</option><option>\u8ba1\u5212\u4e2d</option><option>\u5df2\u5b8c\u6210</option></select></div><div class="form-group"><label>\u5907\u6ce8</label><input id="m-note"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveTravel()">\u4fdd\u5b58</button></div>'); }
+function saveTravel() { S.travels.push({ id:uid(), dest:document.getElementById('m-dest').value, time:document.getElementById('m-time').value, days:+document.getElementById('m-days').value, budget:+document.getElementById('m-budget').value, status:document.getElementById('m-status').value, note:document.getElementById('m-note').value }); saveState(); closeModal(); renderLifeTravel(); }
+function renderLifeRitual() {
+  var items = S.rituals.map(function(r) { return '<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center"><div><h3 style="font-size:15px">'+r.name+'</h3><p style="font-size:12px;color:var(--text3);margin-top:2px">'+r.time+'</p></div></div><p style="font-size:13px;margin-top:8px;color:var(--text2)">'+r.content+'</p></div>'; }).join('');
+  document.getElementById('sub-life-ritual').innerHTML = '<div class="card"><div class="card-header"><h3>\u4e2a\u4eba\u4eea\u5f0f\u4e0e\u5145\u7535</h3><button class="btn btn-primary btn-sm" onclick="addRitual()">+ \u6dfb\u52a0</button></div><p style="font-size:13px;color:var(--text2);margin-bottom:16px">\u6301\u7eed\u8f93\u51fa\u9700\u8981\u6301\u7eed\u8f93\u5165\u3002\u5b9a\u671f\u7ed9\u81ea\u5df1\u5145\u7535\uff0c\u4fdd\u6301\u751f\u6d3b\u7684\u70ed\u60c5\u548c\u80fd\u91cf\u3002</p></div>'+items+'<div class="card"><h3 style="margin-bottom:12px">\u672c\u6708\u60f3\u505a\u7684\u4e00\u4ef6\u201c\u65e0\u7528\u4e4b\u4e8b\u201d</h3><textarea style="width:100%;min-height:60px;border:1px solid var(--border);border-radius:7px;padding:12px;font-size:13px;font-family:inherit;resize:vertical" placeholder="\u793a\u4f8b\uff1a\u53bb\u4e00\u5bb6\u6ca1\u53bb\u8fc7\u7684\u5496\u5561\u9986\u5f85\u4e00\u4e0b\u5348\uff0c\u4ec0\u4e48\u90fd\u4e0d\u505a\u3002" onblur="localStorage.setItem(\'pms_fun\',this.value)">'+(localStorage.getItem('pms_fun')||'')+'</textarea></div>';
 }
-function saveTravel() {
-  S.travels.push({ id:uid(), dest:document.getElementById('m-dest').value, time:document.getElementById('m-time').value, days:+document.getElementById('m-days').value, budget:+document.getElementById('m-budget').value, status:document.getElementById('m-status').value, note:document.getElementById('m-note').value });
-  saveState(); closeModal(); renderLifeTravel();
+function addRitual() { showModal('<h3>\u6dfb\u52a0\u4e2a\u4eba\u4eea\u5f0f</h3><div class="form-group"><label>\u540d\u79f0</label><input id="m-name"></div><div class="form-group"><label>\u65f6\u95f4</label><input id="m-time" placeholder="\u5982 7:00-7:30"></div><div class="form-group"><label>\u5185\u5bb9</label><textarea id="m-content"></textarea></div><div class="modal-actions"><button class="btn" onclick="closeModal()">\u53d6\u6d88</button><button class="btn btn-primary" onclick="saveRitual()">\u4fdd\u5b58</button></div>'); }
+function saveRitual() { S.rituals.push({ id:uid(), name:document.getElementById('m-name').value, time:document.getElementById('m-time').value, content:document.getElementById('m-content').value }); saveState(); closeModal(); renderLifeRitual(); }
+
+// ---- DOCS MODULE ----
+var currentDocSearch = '';
+var editingDocId = null;
+
+function getDocTagClass(tag) {
+  var m = {'\u4e2a\u4eba\u6210\u957f':'doc-tag-growth','\u8d22\u4ea7\u7ba1\u7406':'doc-tag-finance','\u5de5\u4f5c\u7ba1\u7406':'doc-tag-work','\u751f\u6d3b\u7ba1\u7406':'doc-tag-life','\u901a\u7528':'doc-tag-general'};
+  return m[tag] || 'doc-tag-general';
 }
 
-function renderLifeRitual() {
-  let items = S.rituals.map(r => `
-    <div class="card" style="margin-bottom:12px">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <div><h3 style="font-size:15px">${r.name}</h3><p style="font-size:12px;color:var(--text3);margin-top:2px">${r.time}</p></div>
-      </div>
-      <p style="font-size:13px;margin-top:8px;color:var(--text2)">${r.content}</p>
-    </div>`).join('');
-  document.getElementById('sub-life-ritual').innerHTML = `
-    <div class="card"><div class="card-header"><h3>个人仪式与充电</h3><button class="btn btn-primary btn-sm" onclick="addRitual()">+ 添加</button></div>
-    <p style="font-size:13px;color:var(--text2);margin-bottom:16px">持续输出需要持续输入。定期给自己充电，保持生活的热情和能量。</p></div>
-    ${items}
-    <div class="card"><h3 style="margin-bottom:12px">本月想做的一件"无用之事"</h3>
-      <textarea style="width:100%;min-height:60px;border:1px solid var(--border);border-radius:7px;padding:12px;font-size:13px;font-family:inherit;resize:vertical" placeholder="示例：去一家没去过的咖啡馆待一下午，什么都不做。" onblur="localStorage.setItem('pms_fun',this.value)">${localStorage.getItem('pms_fun')||''}</textarea>
-    </div>`;
+function renderDocs() { renderDocsAll(); renderDocsNew(); }
+
+function renderDocsAll() {
+  var docs = S.docs || [];
+  var filtered = docs;
+  if (currentDocSearch) {
+    var q = currentDocSearch.toLowerCase();
+    filtered = docs.filter(function(d) { return d.title.toLowerCase().indexOf(q) !== -1 || d.content.toLowerCase().indexOf(q) !== -1 || d.moduleTag.indexOf(currentDocSearch) !== -1; });
+  }
+  // Sort by updatedAt desc
+  filtered.sort(function(a,b) { return new Date(b.updatedAt) - new Date(a.updatedAt); });
+  var cards = '';
+  if (filtered.length === 0) {
+    cards = '<div class="empty-state"><div class="empty-icon">\ud83d\udcdd</div><p>\u6682\u65e0\u6587\u6863' + (currentDocSearch ? '\uff0c\u8bd5\u8bd5\u5176\u4ed6\u5173\u952e\u8bcd' : '') + '</p></div>';
+  } else {
+    cards = '<div class="docs-grid">';
+    filtered.forEach(function(d) {
+      var preview = d.content.replace(/[#*`>\-\[\]()]/g, '').substring(0, 100);
+      var date = new Date(d.updatedAt).toLocaleDateString('zh-CN');
+      cards += '<div class="doc-card" onclick="openDocEditor('+d.id+')"><button class="doc-card-delete" onclick="event.stopPropagation();deleteDoc('+d.id+')" title="\u5220\u9664">\u2715</button><div class="doc-card-title">'+d.title+'</div><div class="doc-card-preview">'+preview+'</div><div class="doc-card-meta"><span class="doc-card-tag '+getDocTagClass(d.moduleTag)+'">'+d.moduleTag+'</span><span>'+date+'</span></div></div>';
+    });
+    cards += '</div>';
+  }
+  document.getElementById('sub-docs-all').innerHTML = '<input class="docs-search-bar" id="doc-search" placeholder="\u641c\u7d22\u6587\u6863... (\u6807\u9898\u3001\u5185\u5bb9\u3001\u6807\u7b7e)" value="'+currentDocSearch+'" oninput="currentDocSearch=this.value;renderDocsAll()">' + cards;
 }
-function addRitual() {
-  showModal(`<h3>添加个人仪式</h3>
-    <div class="form-group"><label>名称</label><input id="m-name"></div>
-    <div class="form-group"><label>时间</label><input id="m-time" placeholder="如 7:00-7:30"></div>
-    <div class="form-group"><label>内容</label><textarea id="m-content"></textarea></div>
-    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveRitual()">保存</button></div>`);
+
+function renderDocsNew(preTag, preTitle, preContent) {
+  editingDocId = null;
+  var tag = preTag || '\u901a\u7528';
+  var title = preTitle || '';
+  var content = preContent || '';
+  var tagOptions = ['\u4e2a\u4eba\u6210\u957f','\u8d22\u4ea7\u7ba1\u7406','\u5de5\u4f5c\u7ba1\u7406','\u751f\u6d3b\u7ba1\u7406','\u901a\u7528'];
+  var selectHtml = tagOptions.map(function(t) { return '<option value="'+t+'"'+(t===tag?' selected':'')+'>'+t+'</option>'; }).join('');
+  document.getElementById('sub-docs-new').innerHTML =
+    '<div class="doc-editor-wrap">' +
+      '<div class="doc-editor-left">' +
+        '<div class="doc-editor-toolbar">' +
+          '<input id="doc-title" placeholder="\u6587\u6863\u6807\u9898" value="'+title.replace(/"/g,'&quot;')+'">' +
+          '<span class="doc-editor-label">\u6807\u7b7e</span>' +
+          '<select id="doc-tag">'+selectHtml+'</select>' +
+          '<button class="btn btn-primary btn-sm" onclick="saveDoc()">\u4fdd\u5b58</button>' +
+        '</div>' +
+        '<textarea class="doc-editor-textarea" id="doc-content" placeholder="\u5728\u8fd9\u91cc\u7f16\u8f91 Markdown \u5185\u5bb9...\n\n\u652f\u6301\u7684\u683c\u5f0f\uff1a\n# \u6807\u9898\n## \u4e8c\u7ea7\u6807\u9898\n**\u52a0\u7c97** *斜\u4f53*\n- \u5217\u8868\u9879\n> \u5f15\u7528\n`\u4ee3\u7801`\n```\u4ee3\u7801\u5757```\n[\u94fe\u63a5](url)" oninput="updateDocPreview()">'+content+'</textarea>' +
+      '</div>' +
+      '<div class="doc-editor-right" id="doc-preview"></div>' +
+    '</div>';
+  updateDocPreview();
 }
-function saveRitual() {
-  S.rituals.push({ id:uid(), name:document.getElementById('m-name').value, time:document.getElementById('m-time').value, content:document.getElementById('m-content').value });
-  saveState(); closeModal(); renderLifeRitual();
+
+function updateDocPreview() {
+  var el = document.getElementById('doc-content');
+  var preview = document.getElementById('doc-preview');
+  if (el && preview) { preview.innerHTML = renderMarkdown(el.value); }
+}
+
+function saveDoc() {
+  var title = document.getElementById('doc-title').value.trim();
+  var content = document.getElementById('doc-content').value;
+  var tag = document.getElementById('doc-tag').value;
+  if (!title) { alert('\u8bf7\u8f93\u5165\u6587\u6863\u6807\u9898'); return; }
+  var now = new Date().toISOString();
+  if (editingDocId) {
+    var doc = S.docs.find(function(d) { return d.id === editingDocId; });
+    if (doc) { doc.title = title; doc.content = content; doc.moduleTag = tag; doc.updatedAt = now; }
+  } else {
+    S.docs.push({ id: uid(), title: title, content: content, moduleTag: tag, createdAt: now, updatedAt: now });
+  }
+  editingDocId = null;
+  saveState();
+  // Switch to "all docs" tab
+  document.querySelectorAll('#page-docs .sub-tab').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelector('#page-docs .sub-tab[data-sub="docs-all"]').classList.add('active');
+  document.querySelectorAll('#page-docs .sub-page').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('sub-docs-all').classList.add('active');
+  renderDocsAll();
+}
+
+function openDocEditor(id) {
+  var doc = S.docs.find(function(d) { return d.id === id; });
+  if (!doc) return;
+  editingDocId = id;
+  // Switch to new doc tab (which doubles as editor)
+  document.querySelectorAll('#page-docs .sub-tab').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelector('#page-docs .sub-tab[data-sub="docs-new"]').classList.add('active');
+  document.querySelectorAll('#page-docs .sub-page').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('sub-docs-new').classList.add('active');
+  renderDocsNew(doc.moduleTag, doc.title, doc.content);
+  editingDocId = id;
+}
+
+function deleteDoc(id) {
+  if (!confirm('\u786e\u5b9a\u5220\u9664\u8fd9\u7bc7\u6587\u6863\u5417\uff1f')) return;
+  S.docs = S.docs.filter(function(d) { return d.id !== id; });
+  saveState();
+  renderDocsAll();
+}
+
+function addNoteForModule(moduleTag) {
+  // Navigate to docs page, new doc tab, with pre-filled tag
+  document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+  document.querySelector('.nav-item[data-page="docs"]').classList.add('active');
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('page-docs').classList.add('active');
+  document.querySelectorAll('#page-docs .sub-tab').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelector('#page-docs .sub-tab[data-sub="docs-new"]').classList.add('active');
+  document.querySelectorAll('#page-docs .sub-page').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('sub-docs-new').classList.add('active');
+  editingDocId = null;
+  renderDocsNew(moduleTag, '', '');
 }
 
 // ============ INIT ============
 document.getElementById('today-date').textContent = new Date().toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric', weekday:'long' });
 renderDashboard();
+// Init Firebase if configured
+if (typeof firebase !== 'undefined' && firebase.initializeApp) {
+  initFirebase();
+}
 </script>
 </body>
 </html>
