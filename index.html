@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人管理系统</title>
+<style>
+:root {
+  --bg: #f7f8fa; --bg2: #ffffff; --bg3: #f0f1f3;
+  --text: #1a1a2e; --text2: #5a5a7a; --text3: #9a9ab0;
+  --border: #e8e8ef; --accent: #6366f1; --accent2: #818cf8;
+  --green: #22c55e; --yellow: #f59e0b; --red: #ef4444; --blue: #3b82f6;
+  --sidebar-w: 240px; --radius: 10px; --shadow: 0 1px 3px rgba(0,0,0,.06);
+  --shadow2: 0 4px 16px rgba(0,0,0,.08);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+/* Sidebar */
+.sidebar { width: var(--sidebar-w); background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; }
+.sidebar-header { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); }
+.sidebar-header h1 { font-size: 18px; font-weight: 700; }
+.sidebar-header p { font-size: 12px; color: var(--text3); margin-top: 4px; }
+.nav-list { flex: 1; padding: 12px 8px; overflow-y: auto; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--text2); transition: all .15s; margin-bottom: 2px; }
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: var(--accent); color: #fff; font-weight: 600; }
+.nav-item .icon { font-size: 18px; width: 24px; text-align: center; }
+.nav-section { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; padding: 16px 12px 6px; font-weight: 600; }
+.sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text3); }
+/* Main */
+.main { margin-left: var(--sidebar-w); flex: 1; padding: 32px 40px; max-width: 1100px; }
+.page { display: none; }
+.page.active { display: block; }
+/* Sub tabs */
+.sub-tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 0; }
+.sub-tab { padding: 8px 16px; font-size: 13px; cursor: pointer; border: none; background: none; color: var(--text2); border-bottom: 2px solid transparent; transition: all .15s; border-radius: 6px 6px 0 0; }
+.sub-tab:hover { color: var(--text); background: var(--bg3); }
+.sub-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.sub-page { display: none; }
+.sub-page.active { display: block; }
+/* Cards */
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow); }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.card-header h3 { font-size: 16px; font-weight: 600; }
+.card-header .badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 500; }
+.badge-green { background: #dcfce7; color: #166534; }
+.badge-yellow { background: #fef3c7; color: #92400e; }
+.badge-red { background: #fee2e2; color: #991b1b; }
+.badge-blue { background: #dbeafe; color: #1e40af; }
+/* Page titles */
+.page-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+.page-desc { font-size: 14px; color: var(--text2); margin-bottom: 28px; }
+/* Tables */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 10px 12px; font-weight: 600; color: var(--text2); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid var(--border); white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg); }
+td[contenteditable="true"]:focus { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; background: #fff; }
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--bg2); color: var(--text); transition: all .15s; }
+.btn:hover { background: var(--bg3); box-shadow: var(--shadow); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent2); }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn-danger { color: var(--red); }
+.btn-danger:hover { background: #fee2e2; }
+/* Progress */
+.progress-bar { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; min-width: 100px; }
+.progress-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
+.progress-fill.green { background: var(--green); }
+.progress-fill.blue { background: var(--blue); }
+.progress-fill.yellow { background: var(--yellow); }
+.progress-fill.red { background: var(--red); }
+.progress-fill.accent { background: var(--accent); }
+/* Stats row */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; text-align: center; }
+.stat-card .stat-value { font-size: 28px; font-weight: 700; color: var(--accent); }
+.stat-card .stat-label { font-size: 12px; color: var(--text3); margin-top: 4px; }
+/* Skill tree */
+.skill-item { margin-bottom: 14px; }
+.skill-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.skill-name { font-size: 13px; font-weight: 500; }
+.skill-level { font-size: 12px; color: var(--text3); }
+.skill-bar { height: 10px; background: var(--bg3); border-radius: 5px; overflow: hidden; cursor: pointer; position: relative; }
+.skill-fill { height: 100%; border-radius: 5px; transition: width .3s; }
+/* Habit grid */
+.habit-grid { display: grid; grid-template-columns: 120px repeat(31, 1fr); gap: 2px; font-size: 10px; }
+.habit-label { padding: 4px; font-weight: 500; display: flex; align-items: center; }
+.habit-cell { width: 100%; aspect-ratio: 1; border-radius: 3px; cursor: pointer; transition: all .15s; }
+.habit-cell.empty { background: var(--bg3); }
+.habit-cell.done { background: var(--green); }
+.habit-cell.miss { background: #fee2e2; }
+.habit-day-header { text-align: center; font-size: 9px; color: var(--text3); padding: 2px; }
+/* Modal */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 1000; justify-content: center; align-items: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--bg2); border-radius: 12px; padding: 28px; width: 90%; max-width: 500px; box-shadow: var(--shadow2); max-height: 80vh; overflow-y: auto; }
+.modal h3 { font-size: 18px; margin-bottom: 18px; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 4px; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; font-family: inherit; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+/* Chart placeholder */
+.chart-container { width: 100%; height: 200px; position: relative; }
+.mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 120px; padding: 8px 0; }
+.mini-bar { flex: 1; background: var(--accent); border-radius: 4px 4px 0 0; min-width: 20px; transition: height .3s; position: relative; cursor: pointer; }
+.mini-bar:hover { opacity: .8; }
+.mini-bar .bar-label { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--text3); white-space: nowrap; }
+.mini-bar .bar-value { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--text2); font-weight: 600; white-space: nowrap; }
+/* Donut */
+.donut-wrap { display: flex; gap: 24px; align-items: center; }
+.donut-chart { width: 140px; height: 140px; border-radius: 50%; position: relative; flex-shrink: 0; }
+.donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 80px; height: 80px; background: var(--bg2); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+.donut-center .val { font-size: 18px; font-weight: 700; }
+.donut-center .lbl { font-size: 10px; color: var(--text3); }
+.legend { display: flex; flex-direction: column; gap: 8px; }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+/* Review template */
+.review-section { background: var(--bg); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+.review-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--accent); }
+.review-section textarea { width: 100%; min-height: 60px; border: none; background: transparent; font-size: 13px; font-family: inherit; resize: vertical; line-height: 1.6; }
+.review-section textarea:focus { outline: none; }
+/* Empty state */
+.empty-state { text-align: center; padding: 40px; color: var(--text3); }
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; }
+/* Tag */
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+.tag-high { background: #fee2e2; color: #991b1b; }
+.tag-mid { background: #fef3c7; color: #92400e; }
+.tag-low { background: #dbeafe; color: #1e40af; }
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar { width: 60px; }
+  .sidebar-header h1, .sidebar-header p, .nav-item span:not(.icon), .nav-section, .sidebar-footer { display: none; }
+  .nav-item { justify-content: center; padding: 12px; }
+  .main { margin-left: 60px; padding: 20px; }
+}
+.fade-in { animation: fadeIn .25s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+select { cursor: pointer; }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <h1>个人管理系统</h1>
+    <p id="today-date"></p>
+  </div>
+  <div class="nav-list">
+    <div class="nav-section">概览</div>
+    <div class="nav-item active" data-page="dashboard"><span class="icon">📊</span><span>仪表盘</span></div>
+    <div class="nav-section">模块</div>
+    <div class="nav-item" data-page="growth"><span class="icon">🌱</span><span>个人成长</span></div>
+    <div class="nav-item" data-page="finance"><span class="icon">💰</span><span>财产管理</span></div>
+    <div class="nav-item" data-page="work"><span class="icon">💼</span><span>工作管理</span></div>
+    <div class="nav-item" data-page="life"><span class="icon">🏠</span><span>生活管理</span></div>
+  </div>
+  <div class="sidebar-footer">数据自动保存在本地浏览器中</div>
+</nav>
+
+<div class="main">
+
+<!-- ==================== DASHBOARD ==================== -->
+<div class="page active" id="page-dashboard">
+  <h2 class="page-title">仪表盘</h2>
+  <p class="page-desc">一览你的核心指标，快速掌握全局状态</p>
+  <div class="stats-row" id="dashboard-stats"></div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+    <div class="card">
+      <div class="card-header"><h3>本月习惯完成率</h3></div>
+      <div id="dash-habits"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>OKR 进度概览</h3></div>
+      <div id="dash-okr"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>近期任务</h3></div>
+      <div id="dash-tasks"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>本月收支</h3></div>
+      <div id="dash-finance"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GROWTH ==================== -->
+<div class="page" id="page-growth">
+  <h2 class="page-title">🌱 个人成长</h2>
+  <p class="page-desc">持续进化，成为更好的自己</p>
+  <div class="sub-tabs">
+    <button class="sub-tab active" data-sub="growth-goals">年度目标</button>
+    <button class="sub-tab" data-sub="growth-learn">学习计划</button>
+    <button class="sub-tab" data-sub="growth-habits">习惯追踪</button>
+    <button class="sub-tab" data-sub="growth-reading">阅读清单</button>
+    <button class="sub-tab" data-sub="growth-skills">技能树</button>
+    <button class="sub-tab" data-sub="growth-review">成长复盘</button>
+  </div>
+  <div class="sub-page active" id="sub-growth-goals"></div>
+  <div class="sub-page" id="sub-growth-learn"></div>
+  <div class="sub-page" id="sub-growth-habits"></div>
+  <div class="sub-page" id="sub-growth-reading"></div>
+  <div class="sub-page" id="sub-growth-skills"></div>
+  <div class="sub-page" id="sub-growth-review"></div>
+</div>
+
+<!-- ==================== FINANCE ==================== -->
+<div class="page" id="page-finance">
+  <h2 class="page-title">💰 财产管理</h2>
+  <p class="page-desc">让钱为你工作</p>
+  <div class="sub-tabs">
+    <button class="sub-tab active" data-sub="fin-overview">资产总览</button>
+    <button class="sub-tab" data-sub="fin-income">月度收支</button>
+    <button class="sub-tab" data-sub="fin-budget">预算管理</button>
+    <button class="sub-tab" data-sub="fin-invest">投资组合</button>
+    <button class="sub-tab" data-sub="fin-bills">账单订阅</button>
+  </div>
+  <div class="sub-page active" id="sub-fin-overview"></div>
+  <div class="sub-page" id="sub-fin-income"></div>
+  <div class="sub-page" id="sub-fin-budget"></div>
+  <div class="sub-page" id="sub-fin-invest"></div>
+  <div class="sub-page" id="sub-fin-bills"></div>
+</div>
+
+<!-- ==================== WORK ==================== -->
+<div class="page" id="page-work">
+  <h2 class="page-title">💼 工作管理</h2>
+  <p class="page-desc">高效产出，价值最大化</p>
+  <div class="sub-tabs">
+    <button class="sub-tab active" data-sub="work-okr">OKR</button>
+    <button class="sub-tab" data-sub="work-projects">项目跟踪</button>
+    <button class="sub-tab" data-sub="work-tasks">任务管理</button>
+    <button class="sub-tab" data-sub="work-meetings">会议记录</button>
+    <button class="sub-tab" data-sub="work-review">工作复盘</button>
+  </div>
+  <div class="sub-page active" id="sub-work-okr"></div>
+  <div class="sub-page" id="sub-work-projects"></div>
+  <div class="sub-page" id="sub-work-tasks"></div>
+  <div class="sub-page" id="sub-work-meetings"></div>
+  <div class="sub-page" id="sub-work-review"></div>
+</div>
+
+<!-- ==================== LIFE ==================== -->
+<div class="page" id="page-life">
+  <h2 class="page-title">🏠 生活管理</h2>
+  <p class="page-desc">健康平衡，享受当下</p>
+  <div class="sub-tabs">
+    <button class="sub-tab active" data-sub="life-health">健康管理</button>
+    <button class="sub-tab" data-sub="life-exercise">运动记录</button>
+    <button class="sub-tab" data-sub="life-diet">饮食管理</button>
+    <button class="sub-tab" data-sub="life-social">社交关系</button>
+    <button class="sub-tab" data-sub="life-travel">旅行计划</button>
+    <button class="sub-tab" data-sub="life-ritual">个人仪式</button>
+  </div>
+  <div class="sub-page active" id="sub-life-health"></div>
+  <div class="sub-page" id="sub-life-exercise"></div>
+  <div class="sub-page" id="sub-life-diet"></div>
+  <div class="sub-page" id="sub-life-social"></div>
+  <div class="sub-page" id="sub-life-travel"></div>
+  <div class="sub-page" id="sub-life-ritual"></div>
+</div>
+
+</div><!-- /main -->
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+// ============ STATE MANAGEMENT ============
+const DEFAULT = {
+  goals: [
+    { id:1, name:'掌握数据分析技能', metric:'完成3个实战项目', deadline:'2026-12-31', progress:30, status:'进行中' },
+    { id:2, name:'阅读24本书', metric:'每月2本，输出笔记', deadline:'2026-12-31', progress:40, status:'进行中' },
+    { id:3, name:'提升英语口语', metric:'达到流利日常对话', deadline:'2026-09-30', progress:10, status:'待启动' },
+  ],
+  learnPlans: [
+    { id:1, name:'数据分析基础', resource:'Coursera + Python数据分析', weekly:'6h', milestones:[
+      {week:'W1-W2', content:'Python基础回顾', output:'练习题集', done:true},
+      {week:'W3-W4', content:'Pandas数据处理', output:'数据清洗项目', done:false},
+      {week:'W5-W6', content:'数据可视化', output:'可视化作品集', done:false},
+      {week:'W7-W8', content:'SQL查询', output:'数据库练习', done:false},
+    ]},
+    { id:2, name:'英语听说提升', resource:'每日英语听力 + Cambly', weekly:'4h', milestones:[
+      {week:'W1-W4', content:'影子跟读训练', output:'每日15分钟录音', done:true},
+      {week:'W5-W8', content:'外教对话练习', output:'每周2次外教课', done:false},
+    ]},
+  ],
+  habits: [
+    { id:1, name:'早起(7:00前)', freq:'每日', streak:12, days:{1:1,2:1,3:0,4:1,5:1} },
+    { id:2, name:'阅读30分钟', freq:'每日', streak:5, days:{1:1,2:0,3:1,4:1,5:1} },
+    { id:3, name:'运动', freq:'每周4次', streak:0, days:{1:1,2:1,3:0,4:1,5:0} },
+    { id:4, name:'冥想', freq:'每日', streak:3, days:{1:0,2:1,3:1,4:1,5:0} },
+    { id:5, name:'写日记', freq:'每日', streak:8, days:{1:1,2:1,3:1,4:1,5:1} },
+  ],
+  books: [
+    { id:1, title:'思考，快与慢', author:'Daniel Kahneman', topic:'认知升级', status:'已读', rating:5 },
+    { id:2, title:'反脆弱', author:'Nassim Taleb', topic:'认知升级', status:'在读', rating:0 },
+    { id:3, title:'穷查理宝典', author:'Charlie Munger', topic:'认知升级', status:'待读', rating:0 },
+    { id:4, title:'利用Python进行数据分析', author:'Wes McKinney', topic:'专业技能', status:'在读', rating:0 },
+    { id:5, title:'人类简史', author:'Yuval Harari', topic:'人文素养', status:'已读', rating:4 },
+  ],
+  skills: [
+    { id:1, name:'Python数据处理', category:'数据分析', level:4, desc:'能独立完成数据清洗和特征工程' },
+    { id:2, name:'SQL查询', category:'数据分析', level:3, desc:'能写复杂JOIN和子查询' },
+    { id:3, name:'数据可视化', category:'数据分析', level:2, desc:'会用matplotlib基础图表' },
+    { id:4, name:'统计分析', category:'数据分析', level:1, desc:'了解基本统计概念' },
+    { id:5, name:'机器学习', category:'数据分析', level:0, desc:'尚未开始' },
+    { id:6, name:'书面表达', category:'沟通表达', level:4, desc:'能写出逻辑清晰的分析报告' },
+    { id:7, name:'公开演讲', category:'沟通表达', level:2, desc:'可以做小组汇报' },
+    { id:8, name:'英语口语', category:'沟通表达', level:3, desc:'日常对话基本流利' },
+    { id:9, name:'跨部门协作', category:'沟通表达', level:4, desc:'能推动跨团队项目' },
+  ],
+  growthReview: { highlights:'', regrets:'', insights:'', nextMonth:'', note:'' },
+  assets: [
+    { id:1, cat:'现金及等价物', name:'活期存款', amount:50000, ratio:0 },
+    { id:2, cat:'现金及等价物', name:'货币基金', amount:30000, ratio:0 },
+    { id:3, cat:'固定收益', name:'定期存款', amount:80000, ratio:0 },
+    { id:4, cat:'权益类', name:'股票账户', amount:60000, ratio:0 },
+    { id:5, cat:'权益类', name:'基金账户', amount:40000, ratio:0 },
+    { id:6, cat:'其他', name:'公积金', amount:25000, ratio:0 },
+  ],
+  income: [
+    { id:1, type:'收入', name:'工资', amount:15000, note:'税后' },
+    { id:2, type:'收入', name:'副业', amount:3000, note:'' },
+    { id:3, type:'支出', name:'房租/房贷', amount:4000, note:'固定支出' },
+    { id:4, type:'支出', name:'餐饮', amount:2500, note:'' },
+    { id:5, type:'支出', name:'交通', amount:500, note:'' },
+    { id:6, type:'支出', name:'购物', amount:1500, note:'' },
+    { id:7, type:'支出', name:'娱乐', amount:800, note:'' },
+    { id:8, type:'支出', name:'学习投资', amount:500, note:'' },
+    { id:9, type:'支出', name:'保险', amount:600, note:'固定支出' },
+  ],
+  budgets: [
+    { id:1, cat:'餐饮', budget:2500, actual:2500 },
+    { id:2, cat:'交通出行', budget:600, actual:500 },
+    { id:3, cat:'购物消费', budget:2000, actual:1500 },
+    { id:4, cat:'娱乐社交', budget:1000, actual:800 },
+    { id:5, cat:'学习成长', budget:800, actual:500 },
+  ],
+  investments: [
+    { id:1, name:'沪深300ETF', type:'指数基金', buyPrice:4.2, curPrice:4.5, qty:5000, strategy:'定投' },
+    { id:2, name:'标普500ETF', type:'指数基金', buyPrice:3.8, curPrice:4.1, qty:3000, strategy:'定投' },
+    { id:3, name:'中证500ETF', type:'指数基金', buyPrice:6.0, curPrice:5.8, qty:2000, strategy:'定投' },
+  ],
+  bills: [
+    { id:1, name:'iCloud 200GB', type:'订阅', amount:21, cycle:'月', next:'2026-06-15', necessary:true },
+    { id:2, name:'Spotify', type:'订阅', amount:15, cycle:'月', next:'2026-06-20', necessary:true },
+    { id:3, name:'Netflix', type:'订阅', amount:30, cycle:'月', next:'2026-06-10', necessary:false },
+    { id:4, name:'年度体检', type:'年度', amount:1500, cycle:'年', next:'2026-11-01', necessary:true },
+  ],
+  okrs: [
+    { id:1, objective:'提升团队数据分析能力', krs:[
+      {id:1, name:'完成数据分析项目并输出报告', target:3, current:1, confidence:'green'},
+      {id:2, name:'建立团队数据分析规范文档', target:1, current:0.6, confidence:'green'},
+      {id:3, name:'在部门内做技术分享', target:2, current:0, confidence:'yellow'},
+    ]},
+    { id:2, objective:'优化核心业务流程效率', krs:[
+      {id:4, name:'报表生成时间缩短50%', target:50, current:20, confidence:'green'},
+      {id:5, name:'自动化重复性工作流程', target:3, current:1, confidence:'yellow'},
+    ]},
+  ],
+  projects: [
+    { id:1, name:'用户画像分析', role:'负责人', status:'进行中', next:'数据清洗完成', deadline:'2026-06-20', risk:'低' },
+    { id:2, name:'Q3预算编制', role:'参与者', status:'等待中', next:'等待财务数据', deadline:'2026-06-30', risk:'中' },
+    { id:3, name:'自动化报表系统', role:'负责人', status:'受阻', next:'需IT资源协调', deadline:'2026-07-15', risk:'高' },
+  ],
+  tasks: [
+    { id:1, name:'数据清洗-用户行为表', priority:'高', time:'4h', done:false },
+    { id:2, name:'技术分享PPT初稿', priority:'高', time:'3h', done:false },
+    { id:3, name:'回复合作方邮件', priority:'中', time:'0.5h', done:true },
+    { id:4, name:'整理会议纪要', priority:'中', time:'1h', done:false },
+    { id:5, name:'更新项目文档', priority:'低', time:'1h', done:false },
+  ],
+  meetings: [
+    { id:1, title:'周报同步会', date:'2026-06-02', people:'全组', duration:'30min', points:'项目进度同步', decisions:'推迟B项目至7月', actions:[{item:'修改项目时间表', who:'张三', deadline:'06-05'}] },
+  ],
+  workReview: { completed:'', uncompleted:'', gain:'', nextWeek:'' },
+  health: { weight:70, weightGoal:68, fat:22, fatGoal:18, bmi:22.9, hr:65, sleep:7.2 },
+  healthChecks: [
+    { id:1, name:'年度体检', freq:'1次/年', last:'2025-11', next:'2026-11' },
+    { id:2, name:'牙齿检查', freq:'2次/年', last:'2026-03', next:'2026-09' },
+    { id:3, name:'眼科检查', freq:'1次/年', last:'2025-08', next:'2026-08' },
+  ],
+  exercises: [
+    { id:1, date:'06-01', type:'跑步', duration:'30min', intensity:'中', note:'5km 配速6:00' },
+    { id:2, date:'06-02', type:'力量训练', duration:'45min', intensity:'高', note:'上肢+核心' },
+    { id:3, date:'06-04', type:'瑜伽', duration:'30min', intensity:'低', note:'恢复性练习' },
+  ],
+  exerciseGoals: [
+    { id:1, name:'5km配速', current:'6:00', target:'5:30' },
+    { id:2, name:'俯卧撑(连续)', current:'20个', target:'30个' },
+    { id:3, name:'引体向上', current:'5个', target:'10个' },
+    { id:4, name:'每周运动次数', current:'3次', target:'4次' },
+  ],
+  dietPrinciples: ['每餐蔬菜占盘子的一半','蛋白质来源多样化（鱼、鸡、豆、蛋）','控制精加工食品和外卖频率','每天饮水2000ml以上','允许偶尔放纵，保持可持续性'],
+  dietWeeks: [
+    { id:1, week:'W1', eatOut:2, delivery:1 },
+    { id:2, week:'W2', eatOut:1, delivery:2 },
+    { id:3, week:'W3', eatOut:3, delivery:0 },
+    { id:4, week:'W4', eatOut:1, delivery:1 },
+  ],
+  socials: [
+    { id:1, who:'父母', lastContact:'06-01', plan:'每周视频通话', note:'周末晚上' },
+    { id:2, who:'好友A', lastContact:'05-25', plan:'约饭', note:'每月至少1次' },
+    { id:3, who:'导师B', lastContact:'04-15', plan:'发邮件汇报近况', note:'每季度1次' },
+  ],
+  travels: [
+    { id:1, dest:'京都', time:'2026-04', days:5, budget:8000, status:'已完成', note:'樱花季' },
+    { id:2, dest:'大理', time:'2026-08', days:4, budget:5000, status:'计划中', note:'避暑' },
+    { id:3, dest:'新西兰', time:'2026-12', days:10, budget:20000, status:'构想中', note:'年末奖励' },
+  ],
+  rituals: [
+    { id:1, name:'晨间仪式', time:'7:00-7:30', content:'冥想 → 拉伸 → 规划今日重点' },
+    { id:2, name:'午间充电', time:'12:30-13:00', content:'散步或短暂午休' },
+    { id:3, name:'晚间回顾', time:'22:00-22:30', content:'日记 → 阅读 → 准备入睡' },
+  ],
+};
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('pms_data');
+    return s ? JSON.parse(s) : JSON.parse(JSON.stringify(DEFAULT));
+  } catch { return JSON.parse(JSON.stringify(DEFAULT)); }
+}
+function saveState() { localStorage.setItem('pms_data', JSON.stringify(S)); }
+let S = loadState();
+function uid() { return Date.now() + Math.random(); }
+
+// ============ NAVIGATION ============
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const page = document.getElementById('page-' + el.dataset.page);
+    page.classList.add('active');
+    page.classList.add('fade-in');
+    setTimeout(() => page.classList.remove('fade-in'), 300);
+    renderPage(el.dataset.page);
+  });
+});
+
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('sub-tab')) {
+    const tabs = e.target.closest('.sub-tabs');
+    tabs.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+    e.target.classList.add('active');
+    const page = e.target.closest('.page');
+    page.querySelectorAll('.sub-page').forEach(p => p.classList.remove('active'));
+    document.getElementById('sub-' + e.target.dataset.sub).classList.add('active');
+  }
+});
+
+// ============ MODAL ============
+function showModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+// ============ HELPERS ============
+function pColor(p) { return p >= 70 ? 'green' : p >= 40 ? 'blue' : p >= 20 ? 'yellow' : 'red'; }
+function statusBadge(s) {
+  const m = {'进行中':'green','待启动':'yellow','已完成':'blue','已读':'green','在读':'yellow','待读':'blue','受阻':'red','等待中':'yellow'};
+  return `<span class="badge badge-${m[s]||'blue'}">${s}</span>`;
+}
+function riskTag(r) {
+  const m = {'高':'high','中':'mid','低':'low'};
+  return `<span class="tag tag-${m[r]||'low'}">${r}</span>`;
+}
+function priorityTag(p) {
+  const m = {'高':'high','中':'mid','低':'low'};
+  return `<span class="tag tag-${m[p]||'low'}">${p}</span>`;
+}
+function stars(n) { return '★'.repeat(n) + '☆'.repeat(5-n); }
+function money(n) { return '¥' + Number(n).toLocaleString(); }
+
+// ============ RENDER FUNCTIONS ============
+function renderPage(page) {
+  const renderers = { dashboard: renderDashboard, growth: renderGrowth, finance: renderFinance, work: renderWork, life: renderLife };
+  if (renderers[page]) renderers[page]();
+}
+
+// ---- DASHBOARD ----
+function renderDashboard() {
+  const totalAsset = S.assets.reduce((s,a) => s+a.amount, 0);
+  const totalIncome = S.income.filter(i=>i.type==='收入').reduce((s,i)=>s+i.amount,0);
+  const totalExpense = S.income.filter(i=>i.type==='支出').reduce((s,i)=>s+i.amount,0);
+  const tasksDone = S.tasks.filter(t=>t.done).length;
+  const habitsAvg = S.habits.length ? Math.round(S.habits.reduce((s,h) => { const d = Object.values(h.days); return s + d.filter(v=>v).length/Math.max(d.length,1)*100; },0)/S.habits.length) : 0;
+  document.getElementById('dashboard-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-value">${money(totalAsset)}</div><div class="stat-label">总资产</div></div>
+    <div class="stat-card"><div class="stat-value">${money(totalIncome-totalExpense)}</div><div class="stat-label">本月结余</div></div>
+    <div class="stat-card"><div class="stat-value">${tasksDone}/${S.tasks.length}</div><div class="stat-label">任务完成</div></div>
+    <div class="stat-card"><div class="stat-value">${habitsAvg}%</div><div class="stat-label">习惯完成率</div></div>
+  `;
+  // habits
+  let hh = '';
+  S.habits.forEach(h => {
+    const d = Object.values(h.days); const done = d.filter(v=>v).length; const pct = Math.round(done/Math.max(d.length,1)*100);
+    hh += `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span style="width:100px;font-size:13px">${h.name}</span><div class="progress-bar" style="flex:1"><div class="progress-fill ${pColor(pct)}" style="width:${pct}%"></div></div><span style="font-size:12px;color:var(--text2)">${pct}%</span></div>`;
+  });
+  document.getElementById('dash-habits').innerHTML = hh || '<div class="empty-state"><p>暂无习惯数据</p></div>';
+  // okr
+  let ok = '';
+  S.okrs.forEach(o => {
+    o.krs.forEach(kr => {
+      const pct = Math.min(Math.round(kr.current/kr.target*100),100);
+      ok += `<div style="margin-bottom:8px"><div style="font-size:12px;margin-bottom:4px">${kr.name}</div><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="progress-fill accent" style="width:${pct}%"></div></div><span style="font-size:11px;color:var(--text3)">${pct}%</span></div></div>`;
+    });
+  });
+  document.getElementById('dash-okr').innerHTML = ok || '<div class="empty-state"><p>暂无OKR数据</p></div>';
+  // tasks
+  let tk = '';
+  S.tasks.slice(0,5).forEach(t => {
+    tk += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${t.id})"><span style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--text3)':''}">${t.name}</span>${priorityTag(t.priority)}</div>`;
+  });
+  document.getElementById('dash-tasks').innerHTML = tk;
+  // finance
+  document.getElementById('dash-finance').innerHTML = `
+    <div style="display:flex;gap:24px;align-items:center;justify-content:center;padding:12px 0">
+      <div style="text-align:center"><div style="font-size:12px;color:var(--text3)">收入</div><div style="font-size:22px;font-weight:700;color:var(--green)">${money(totalIncome)}</div></div>
+      <div style="font-size:24px;color:var(--text3)">-</div>
+      <div style="text-align:center"><div style="font-size:12px;color:var(--text3)">支出</div><div style="font-size:22px;font-weight:700;color:var(--red)">${money(totalExpense)}</div></div>
+      <div style="font-size:24px;color:var(--text3)">=</div>
+      <div style="text-align:center"><div style="font-size:12px;color:var(--text3)">结余</div><div style="font-size:22px;font-weight:700;color:var(--accent)">${money(totalIncome-totalExpense)}</div></div>
+    </div>`;
+}
+
+// ---- GROWTH ----
+function renderGrowth() { renderGoals(); renderLearn(); renderHabits(); renderBooks(); renderSkills(); renderGrowthReview(); }
+
+function renderGoals() {
+  let rows = S.goals.map(g => `<tr>
+    <td contenteditable="true" onblur="updateGoal(${g.id},'name',this.textContent)">${g.name}</td>
+    <td contenteditable="true" onblur="updateGoal(${g.id},'metric',this.textContent)">${g.metric}</td>
+    <td>${g.deadline}</td>
+    <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill ${pColor(g.progress)}" style="width:${g.progress}%"></div></div><span style="font-size:12px">${g.progress}%</span></div></td>
+    <td>${statusBadge(g.status)}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="delGoal(${g.id})">删除</button></td>
+  </tr>`).join('');
+  document.getElementById('sub-growth-goals').innerHTML = `
+    <div class="card"><div class="card-header"><h3>年度目标</h3><button class="btn btn-primary btn-sm" onclick="addGoal()">+ 添加目标</button></div>
+    <div class="table-wrap"><table><thead><tr><th>目标</th><th>衡量标准</th><th>截止日期</th><th>进度</th><th>状态</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function addGoal() {
+  showModal(`<h3>添加年度目标</h3>
+    <div class="form-group"><label>目标名称</label><input id="m-name"></div>
+    <div class="form-group"><label>衡量标准</label><input id="m-metric"></div>
+    <div class="form-group"><label>截止日期</label><input type="date" id="m-deadline"></div>
+    <div class="form-group"><label>初始进度 (%)</label><input type="number" id="m-progress" min="0" max="100" value="0"></div>
+    <div class="form-group"><label>状态</label><select id="m-status"><option>进行中</option><option>待启动</option><option>已完成</option></select></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveGoal()">保存</button></div>`);
+}
+function saveGoal() {
+  S.goals.push({ id:uid(), name:document.getElementById('m-name').value, metric:document.getElementById('m-metric').value, deadline:document.getElementById('m-deadline').value, progress:+document.getElementById('m-progress').value, status:document.getElementById('m-status').value });
+  saveState(); closeModal(); renderGoals();
+}
+function updateGoal(id, field, val) { const g = S.goals.find(x=>x.id===id); if(g){g[field]=val; saveState();} }
+function delGoal(id) { S.goals = S.goals.filter(g=>g.id!==id); saveState(); renderGoals(); }
+
+function renderLearn() {
+  let html = '';
+  S.learnPlans.forEach(lp => {
+    let ms = lp.milestones.map((m,i) => `<tr><td>${m.week}</td><td>${m.content}</td><td>${m.output}</td><td><input type="checkbox" ${m.done?'checked':''} onchange="toggleMilestone(${lp.id},${i})"></td></tr>`).join('');
+    html += `<div class="card"><div class="card-header"><h3>${lp.name}</h3><button class="btn btn-sm btn-danger" onclick="delLearn(${lp.id})">删除</button></div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:8px">资源：${lp.resource} | 每周投入：${lp.weekly}</p>
+      <table><thead><tr><th>周次</th><th>学习内容</th><th>产出</th><th>完成</th></tr></thead><tbody>${ms}</tbody></table></div>`;
+  });
+  html += `<button class="btn btn-primary" onclick="addLearn()">+ 添加学习计划</button>`;
+  document.getElementById('sub-growth-learn').innerHTML = html;
+}
+function toggleMilestone(lpId, idx) { const lp = S.learnPlans.find(x=>x.id===lpId); if(lp){lp.milestones[idx].done=!lp.milestones[idx].done; saveState();} }
+function delLearn(id) { S.learnPlans = S.learnPlans.filter(l=>l.id!==id); saveState(); renderLearn(); }
+function addLearn() {
+  showModal(`<h3>添加学习计划</h3>
+    <div class="form-group"><label>计划名称</label><input id="m-name"></div>
+    <div class="form-group"><label>学习资源</label><input id="m-resource"></div>
+    <div class="form-group"><label>每周投入</label><input id="m-weekly" placeholder="如 6h"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveLearn()">保存</button></div>`);
+}
+function saveLearn() {
+  S.learnPlans.push({ id:uid(), name:document.getElementById('m-name').value, resource:document.getElementById('m-resource').value, weekly:document.getElementById('m-weekly').value, milestones:[] });
+  saveState(); closeModal(); renderLearn();
+}
+
+function renderHabits() {
+  const today = new Date(); const daysInMonth = new Date(today.getFullYear(), today.getMonth()+1, 0).getDate();
+  let grid = '<div style="overflow-x:auto"><table><thead><tr><th>习惯</th>';
+  for(let d=1;d<=daysInMonth;d++) grid += `<th style="text-align:center;font-size:10px;padding:4px 2px">${d}</th>`;
+  grid += '<th>连续</th></tr></thead><tbody>';
+  S.habits.forEach(h => {
+    grid += `<tr><td style="white-space:nowrap;font-weight:500">${h.name}</td>`;
+    for(let d=1;d<=daysInMonth;d++) {
+      const v = h.days[d]; const cls = v===1?'done':v===0?'miss':'empty';
+      grid += `<td style="padding:2px"><div class="habit-cell ${cls}" style="width:18px;height:18px;margin:auto" onclick="toggleHabit(${h.id},${d})"></div></td>`;
+    }
+    grid += `<td style="font-size:12px;text-align:center">${h.streak}天</td></tr>`;
+  });
+  grid += '</tbody></table></div>';
+  document.getElementById('sub-growth-habits').innerHTML = `
+    <div class="card"><div class="card-header"><h3>本月习惯追踪</h3><button class="btn btn-primary btn-sm" onclick="addHabit()">+ 添加习惯</button></div>${grid}</div>
+    <p style="font-size:12px;color:var(--text3);margin-top:8px">点击格子切换：绿色=完成 → 红色=未完成 → 灰色=未标记</p>`;
+}
+function toggleHabit(id, day) {
+  const h = S.habits.find(x=>x.id===id); if(!h) return;
+  h.days[day] = h.days[day]===undefined?1:h.days[day]===1?0:undefined;
+  if(h.days[day]===undefined) delete h.days[day];
+  saveState(); renderHabits();
+}
+function addHabit() {
+  showModal(`<h3>添加习惯</h3>
+    <div class="form-group"><label>习惯名称</label><input id="m-name"></div>
+    <div class="form-group"><label>频率</label><select id="m-freq"><option>每日</option><option>每周3次</option><option>每周4次</option><option>每周1次</option></select></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveHabit()">保存</button></div>`);
+}
+function saveHabit() {
+  S.habits.push({ id:uid(), name:document.getElementById('m-name').value, freq:document.getElementById('m-freq').value, streak:0, days:{} });
+  saveState(); closeModal(); renderHabits();
+}
+
+function renderBooks() {
+  const topics = [...new Set(S.books.map(b=>b.topic))];
+  let html = '';
+  topics.forEach(t => {
+    let rows = S.books.filter(b=>b.topic===t).map(b => `<tr>
+      <td contenteditable="true" onblur="updateBook(${b.id},'title',this.textContent)">${b.title}</td>
+      <td contenteditable="true" onblur="updateBook(${b.id},'author',this.textContent)">${b.author}</td>
+      <td><select onchange="updateBook(${b.id},'status',this.value)" style="font-size:12px;padding:2px 6px;border:1px solid var(--border);border-radius:4px"><option ${b.status==='已读'?'selected':''}>已读</option><option ${b.status==='在读'?'selected':''}>在读</option><option ${b.status==='待读'?'selected':''}>待读</option></select></td>
+      <td style="color:#f59e0b">${b.rating?stars(b.rating):'-'}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="delBook(${b.id})">删除</button></td>
+    </tr>`).join('');
+    html += `<div class="card"><h3 style="margin-bottom:12px">${t}</h3><table><thead><tr><th>书名</th><th>作者</th><th>状态</th><th>评分</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  });
+  html += `<button class="btn btn-primary" onclick="addBook()">+ 添加书籍</button>`;
+  document.getElementById('sub-growth-reading').innerHTML = html;
+}
+function updateBook(id, field, val) { const b = S.books.find(x=>x.id===id); if(b){b[field]=val; saveState();} }
+function delBook(id) { S.books = S.books.filter(b=>b.id!==id); saveState(); renderBooks(); }
+function addBook() {
+  showModal(`<h3>添加书籍</h3>
+    <div class="form-group"><label>书名</label><input id="m-title"></div>
+    <div class="form-group"><label>作者</label><input id="m-author"></div>
+    <div class="form-group"><label>主题分类</label><input id="m-topic" placeholder="如 认知升级、专业技能"></div>
+    <div class="form-group"><label>状态</label><select id="m-bstatus"><option>待读</option><option>在读</option><option>已读</option></select></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveBook()">保存</button></div>`);
+}
+function saveBook() {
+  S.books.push({ id:uid(), title:document.getElementById('m-title').value, author:document.getElementById('m-author').value, topic:document.getElementById('m-topic').value||'未分类', status:document.getElementById('m-bstatus').value, rating:0 });
+  saveState(); closeModal(); renderBooks();
+}
+
+function renderSkills() {
+  const cats = [...new Set(S.skills.map(s=>s.category))];
+  let html = '';
+  cats.forEach(c => {
+    let items = S.skills.filter(s=>s.category===c).map(s => {
+      const pct = s.level * 20;
+      const colors = ['#ef4444','#f59e0b','#eab308','#22c55e','#6366f1'];
+      return `<div class="skill-item">
+        <div class="skill-header"><span class="skill-name">${s.name} <span style="color:var(--text3);font-weight:400">Lv.${s.level}</span></span><span class="skill-level">${s.desc}</span></div>
+        <div class="skill-bar" onclick="cycleSkill(${s.id})" title="点击升级"><div class="skill-fill" style="width:${pct}%;background:${colors[s.level]}"></div></div>
+      </div>`;
+    }).join('');
+    html += `<div class="card"><h3 style="margin-bottom:16px">${c}</h3>${items}</div>`;
+  });
+  html += `<div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="addSkill()">+ 添加技能</button><button class="btn" onclick="addSkillCat()">+ 新分类</button></div>`;
+  document.getElementById('sub-growth-skills').innerHTML = html;
+}
+function cycleSkill(id) { const s = S.skills.find(x=>x.id===id); if(s){s.level=(s.level+1)%6; s.desc=['尚未开始','入门了解','基础应用','熟练使用','精通掌握','专家级别'][s.level]; saveState(); renderSkills();} }
+function addSkill() {
+  const cats = [...new Set(S.skills.map(s=>s.category))];
+  showModal(`<h3>添加技能</h3>
+    <div class="form-group"><label>技能名称</label><input id="m-name"></div>
+    <div class="form-group"><label>分类</label><input id="m-cat" list="cat-list"><datalist id="cat-list">${cats.map(c=>`<option value="${c}">`).join('')}</datalist></div>
+    <div class="form-group"><label>描述</label><input id="m-desc"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveSkill()">保存</button></div>`);
+}
+function saveSkill() {
+  S.skills.push({ id:uid(), name:document.getElementById('m-name').value, category:document.getElementById('m-cat').value||'其他', level:0, desc:document.getElementById('m-desc').value||'尚未开始' });
+  saveState(); closeModal(); renderSkills();
+}
+function addSkillCat() {
+  const name = prompt('输入新分类名称：'); if(name) { S.skills.push({ id:uid(), name:'新技能', category:name, level:0, desc:'尚未开始' }); saveState(); renderSkills(); }
+}
+
+function renderGrowthReview() {
+  const r = S.growthReview;
+  document.getElementById('sub-growth-review').innerHTML = `
+    <div class="card"><h3 style="margin-bottom:16px">月度复盘</h3>
+      <div class="review-section"><h4>本月亮点（做到了什么）</h4><textarea onblur="S.growthReview.highlights=this.value;saveState()">${r.highlights}</textarea></div>
+      <div class="review-section"><h4>本月遗憾（没做到什么，为什么）</h4><textarea onblur="S.growthReview.regrets=this.value;saveState()">${r.regrets}</textarea></div>
+      <div class="review-section"><h4>关键认知（学到了什么）</h4><textarea onblur="S.growthReview.insights=this.value;saveState()">${r.insights}</textarea></div>
+      <div class="review-section"><h4>下月重点</h4><textarea onblur="S.growthReview.nextMonth=this.value;saveState()">${r.nextMonth}</textarea></div>
+      <div class="review-section"><h4>给自己的话</h4><textarea onblur="S.growthReview.note=this.value;saveState()">${r.note}</textarea></div>
+    </div>`;
+}
+
+// ---- FINANCE ----
+function renderFinance() { renderFinOverview(); renderFinIncome(); renderFinBudget(); renderFinInvest(); renderFinBills(); }
+
+function renderFinOverview() {
+  const total = S.assets.reduce((s,a)=>s+a.amount,0);
+  S.assets.forEach(a => a.ratio = total?Math.round(a.amount/total*100):0);
+  const catColors = {'现金及等价物':'#22c55e','固定收益':'#3b82f6','权益类':'#6366f1','其他':'#f59e0b'};
+  const catTotals = {};
+  S.assets.forEach(a => { catTotals[a.cat] = (catTotals[a.cat]||0) + a.amount; });
+  // conic gradient
+  let gradParts = [], cumPct = 0;
+  const entries = Object.entries(catTotals);
+  entries.forEach(([cat, amt]) => {
+    const pct = amt/total*100;
+    gradParts.push(`${catColors[cat]||'#999'} ${cumPct}% ${cumPct+pct}%`);
+    cumPct += pct;
+  });
+  let legend = entries.map(([cat,amt]) => `<div class="legend-item"><div class="legend-dot" style="background:${catColors[cat]||'#999'}"></div>${cat} ${money(amt)} (${Math.round(amt/total*100)}%)</div>`).join('');
+  let rows = S.assets.map(a => `<tr>
+    <td>${a.cat}</td>
+    <td contenteditable="true" onblur="updateAsset(${a.id},'name',this.textContent)">${a.name}</td>
+    <td contenteditable="true" onblur="updateAssetAmt(${a.id},this.textContent)">${money(a.amount)}</td>
+    <td>${a.ratio}%</td>
+    <td><button class="btn btn-sm btn-danger" onclick="delAsset(${a.id})">删除</button></td>
+  </tr>`).join('');
+  document.getElementById('sub-fin-overview').innerHTML = `
+    <div style="display:grid;grid-template-columns:280px 1fr;gap:24px">
+      <div class="card" style="display:flex;flex-direction:column;align-items:center">
+        <div class="donut-chart" style="background:conic-gradient(${gradParts.join(',')})">
+          <div class="donut-center"><div class="val">${money(total)}</div><div class="lbl">总资产</div></div>
+        </div>
+        <div class="legend" style="margin-top:20px">${legend}</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>资产明细</h3><button class="btn btn-primary btn-sm" onclick="addAsset()">+ 添加</button></div>
+        <table><thead><tr><th>类别</th><th>账户</th><th>金额</th><th>占比</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      </div>
+    </div>`;
+}
+function updateAsset(id,f,v){ const a=S.assets.find(x=>x.id===id); if(a){a[f]=v; saveState();} }
+function updateAssetAmt(id,v){ const a=S.assets.find(x=>x.id===id); if(a){a.amount=parseInt(v.replace(/[^0-9]/g,''))||0; saveState(); renderFinOverview();} }
+function delAsset(id){ S.assets=S.assets.filter(a=>a.id!==id); saveState(); renderFinOverview(); }
+function addAsset() {
+  showModal(`<h3>添加资产</h3>
+    <div class="form-group"><label>类别</label><select id="m-cat"><option>现金及等价物</option><option>固定收益</option><option>权益类</option><option>其他</option></select></div>
+    <div class="form-group"><label>账户名称</label><input id="m-name"></div>
+    <div class="form-group"><label>金额 (元)</label><input type="number" id="m-amount"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveAsset()">保存</button></div>`);
+}
+function saveAsset() {
+  S.assets.push({ id:uid(), cat:document.getElementById('m-cat').value, name:document.getElementById('m-name').value, amount:+document.getElementById('m-amount').value, ratio:0 });
+  saveState(); closeModal(); renderFinOverview();
+}
+
+function renderFinIncome() {
+  const totalIn = S.income.filter(i=>i.type==='收入').reduce((s,i)=>s+i.amount,0);
+  const totalOut = S.income.filter(i=>i.type==='支出').reduce((s,i)=>s+i.amount,0);
+  let rows = S.income.map(i => `<tr>
+    <td><span class="badge badge-${i.type==='收入'?'green':'red'}">${i.type}</span></td>
+    <td contenteditable="true" onblur="updateInc(${i.id},'name',this.textContent)">${i.name}</td>
+    <td contenteditable="true" onblur="updateIncAmt(${i.id},this.textContent)">${money(i.amount)}</td>
+    <td contenteditable="true" onblur="updateInc(${i.id},'note',this.textContent)">${i.note||'-'}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="delInc(${i.id})">删除</button></td>
+  </tr>`).join('');
+  // bar chart
+  const maxVal = Math.max(...S.income.map(i=>i.amount));
+  let bars = S.income.map(i => `<div class="mini-bar" style="height:${Math.max(i.amount/maxVal*100,5)}%;background:${i.type==='收入'?'var(--green)':'var(--red)'}"><div class="bar-value">${money(i.amount)}</div><div class="bar-label">${i.name}</div></div>`).join('');
+  document.getElementById('sub-fin-income').innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-value" style="color:var(--green)">${money(totalIn)}</div><div class="stat-label">总收入</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--red)">${money(totalOut)}</div><div class="stat-label">总支出</div></div>
+      <div class="stat-card"><div class="stat-value">${money(totalIn-totalOut)}</div><div class="stat-label">结余</div></div>
+      <div class="stat-card"><div class="stat-value">${totalIn?Math.round((totalIn-totalOut)/totalIn*100):0}%</div><div class="stat-label">结余率</div></div>
+    </div>
+    <div class="card"><div class="card-header"><h3>收支明细</h3><button class="btn btn-primary btn-sm" onclick="addIncome()">+ 添加</button></div>
+      <div class="chart-container" style="height:160px;display:flex;align-items:flex-end;gap:6px;padding-bottom:28px;margin-bottom:20px">${bars}</div>
+      <table><thead><tr><th>类型</th><th>项目</th><th>金额</th><th>备注</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+}
+function updateInc(id,f,v){ const i=S.income.find(x=>x.id===id); if(i){i[f]=v; saveState();} }
+function updateIncAmt(id,v){ const i=S.income.find(x=>x.id===id); if(i){i.amount=parseInt(v.replace(/[^0-9]/g,''))||0; saveState(); renderFinIncome();} }
+function delInc(id){ S.income=S.income.filter(i=>i.id!==id); saveState(); renderFinIncome(); }
+function addIncome() {
+  showModal(`<h3>添加收支项</h3>
+    <div class="form-group"><label>类型</label><select id="m-type"><option>收入</option><option>支出</option></select></div>
+    <div class="form-group"><label>项目名称</label><input id="m-name"></div>
+    <div class="form-group"><label>金额</label><input type="number" id="m-amount"></div>
+    <div class="form-group"><label>备注</label><input id="m-note"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveIncome()">保存</button></div>`);
+}
+function saveIncome() {
+  S.income.push({ id:uid(), type:document.getElementById('m-type').value, name:document.getElementById('m-name').value, amount:+document.getElementById('m-amount').value, note:document.getElementById('m-note').value });
+  saveState(); closeModal(); renderFinIncome();
+}
+
+function renderFinBudget() {
+  let rows = S.budgets.map(b => {
+    const diff = b.budget - b.actual; const pct = b.budget?Math.round(b.actual/b.budget*100):0; const clr = pct>100?'red':pct>80?'yellow':'green';
+    return `<tr>
+      <td>${b.cat}</td>
+      <td contenteditable="true" onblur="updateBudget(${b.id},'budget',this.textContent)">${money(b.budget)}</td>
+      <td contenteditable="true" onblur="updateBudget(${b.id},'actual',this.textContent)">${money(b.actual)}</td>
+      <td style="color:${diff>=0?'var(--green)':'var(--red)'}">${diff>=0?'+':''}${money(diff)}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill ${clr}" style="width:${Math.min(pct,100)}%"></div></div><span style="font-size:12px">${pct}%</span></div></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('sub-fin-budget').innerHTML = `
+    <div class="card"><div class="card-header"><h3>预算管理</h3><button class="btn btn-primary btn-sm" onclick="addBudget()">+ 添加类别</button></div>
+    <table><thead><tr><th>类别</th><th>预算</th><th>实际</th><th>差异</th><th>执行率</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function updateBudget(id,f,v){ const b=S.budgets.find(x=>x.id===id); if(b){b[f]=parseInt(v.replace(/[^0-9]/g,''))||0; saveState(); renderFinBudget();} }
+function addBudget() {
+  showModal(`<h3>添加预算类别</h3>
+    <div class="form-group"><label>类别名称</label><input id="m-cat"></div>
+    <div class="form-group"><label>月预算 (元)</label><input type="number" id="m-budget"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveBudget()">保存</button></div>`);
+}
+function saveBudget() {
+  S.budgets.push({ id:uid(), cat:document.getElementById('m-cat').value, budget:+document.getElementById('m-budget').value, actual:0 });
+  saveState(); closeModal(); renderFinBudget();
+}
+
+function renderFinInvest() {
+  let rows = S.investments.map(i => {
+    const pnl = (i.curPrice - i.buyPrice) * i.qty; const pnlPct = Math.round((i.curPrice-i.buyPrice)/i.buyPrice*100);
+    return `<tr>
+      <td contenteditable="true" onblur="updateInv(${i.id},'name',this.textContent)">${i.name}</td>
+      <td>${i.type}</td>
+      <td>${i.buyPrice.toFixed(2)}</td>
+      <td contenteditable="true" onblur="updateInvPrice(${i.id},this.textContent)">${i.curPrice.toFixed(2)}</td>
+      <td>${i.qty}</td>
+      <td style="color:${pnl>=0?'var(--green)':'var(--red)'}">${pnl>=0?'+':''}${money(pnl)} (${pnlPct}%)</td>
+      <td>${i.strategy}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="delInv(${i.id})">删除</button></td>
+    </tr>`;
+  }).join('');
+  const totalPnl = S.investments.reduce((s,i)=>s+(i.curPrice-i.buyPrice)*i.qty,0);
+  document.getElementById('sub-fin-invest').innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-value">${money(S.investments.reduce((s,i)=>s+i.buyPrice*i.qty,0))}</div><div class="stat-label">总投入</div></div>
+      <div class="stat-card"><div class="stat-value">${money(S.investments.reduce((s,i)=>s+i.curPrice*i.qty,0))}</div><div class="stat-label">当前市值</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:${totalPnl>=0?'var(--green)':'var(--red)'}">${totalPnl>=0?'+':''}${money(totalPnl)}</div><div class="stat-label">总盈亏</div></div>
+    </div>
+    <div class="card"><div class="card-header"><h3>持仓明细</h3><button class="btn btn-primary btn-sm" onclick="addInvest()">+ 添加</button></div>
+    <div class="table-wrap"><table><thead><tr><th>标的</th><th>类型</th><th>买入价</th><th>现价</th><th>数量</th><th>盈亏</th><th>策略</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function updateInv(id,f,v){ const i=S.investments.find(x=>x.id===id); if(i){i[f]=v; saveState();} }
+function updateInvPrice(id,v){ const i=S.investments.find(x=>x.id===id); if(i){i.curPrice=parseFloat(v)||0; saveState(); renderFinInvest();} }
+function delInv(id){ S.investments=S.investments.filter(i=>i.id!==id); saveState(); renderFinInvest(); }
+function addInvest() {
+  showModal(`<h3>添加投资标的</h3>
+    <div class="form-group"><label>标的名称</label><input id="m-name"></div>
+    <div class="form-group"><label>类型</label><input id="m-type" value="指数基金"></div>
+    <div class="form-group"><label>买入价</label><input type="number" step="0.01" id="m-buy"></div>
+    <div class="form-group"><label>当前价</label><input type="number" step="0.01" id="m-cur"></div>
+    <div class="form-group"><label>数量</label><input type="number" id="m-qty"></div>
+    <div class="form-group"><label>策略</label><input id="m-strategy" value="定投"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveInvest()">保存</button></div>`);
+}
+function saveInvest() {
+  S.investments.push({ id:uid(), name:document.getElementById('m-name').value, type:document.getElementById('m-type').value, buyPrice:+document.getElementById('m-buy').value, curPrice:+document.getElementById('m-cur').value, qty:+document.getElementById('m-qty').value, strategy:document.getElementById('m-strategy').value });
+  saveState(); closeModal(); renderFinInvest();
+}
+
+function renderFinBills() {
+  let rows = S.bills.map(b => `<tr>
+    <td contenteditable="true" onblur="updateBill(${b.id},'name',this.textContent)">${b.name}</td>
+    <td>${b.type}</td>
+    <td>${money(b.amount)}</td>
+    <td>${b.cycle}</td>
+    <td>${b.next}</td>
+    <td><span class="badge ${b.necessary?'badge-green':'badge-yellow'}">${b.necessary?'必要':'可省'}</span></td>
+    <td><button class="btn btn-sm btn-danger" onclick="delBill(${b.id})">删除</button></td>
+  </tr>`).join('');
+  const total = S.bills.filter(b=>b.cycle==='月').reduce((s,b)=>s+b.amount,0);
+  document.getElementById('sub-fin-bills').innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-value">${money(total)}</div><div class="stat-label">月度固定支出</div></div>
+      <div class="stat-card"><div class="stat-value">${money(total*12)}</div><div class="stat-label">年度固定支出</div></div>
+      <div class="stat-card"><div class="stat-value">${money(S.bills.filter(b=>!b.necessary&&b.cycle==='月').reduce((s,b)=>s+b.amount,0))}</div><div class="stat-label">可优化金额/月</div></div>
+    </div>
+    <div class="card"><div class="card-header"><h3>账单与订阅</h3><button class="btn btn-primary btn-sm" onclick="addBill()">+ 添加</button></div>
+    <table><thead><tr><th>项目</th><th>类型</th><th>金额</th><th>周期</th><th>下次扣款</th><th>必要性</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function updateBill(id,f,v){ const b=S.bills.find(x=>x.id===id); if(b){b[f]=v; saveState();} }
+function delBill(id){ S.bills=S.bills.filter(b=>b.id!==id); saveState(); renderFinBills(); }
+function addBill() {
+  showModal(`<h3>添加账单/订阅</h3>
+    <div class="form-group"><label>项目名称</label><input id="m-name"></div>
+    <div class="form-group"><label>类型</label><select id="m-type"><option>订阅</option><option>年度</option><option>季度</option></select></div>
+    <div class="form-group"><label>金额</label><input type="number" id="m-amount"></div>
+    <div class="form-group"><label>周期</label><select id="m-cycle"><option>月</option><option>季</option><option>年</option></select></div>
+    <div class="form-group"><label>下次扣款日期</label><input type="date" id="m-next"></div>
+    <div class="form-group"><label>是否必要</label><select id="m-nec"><option value="true">是</option><option value="false">否</option></select></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveBillFn()">保存</button></div>`);
+}
+function saveBillFn() {
+  S.bills.push({ id:uid(), name:document.getElementById('m-name').value, type:document.getElementById('m-type').value, amount:+document.getElementById('m-amount').value, cycle:document.getElementById('m-cycle').value, next:document.getElementById('m-next').value, necessary:document.getElementById('m-nec').value==='true' });
+  saveState(); closeModal(); renderFinBills();
+}
+
+// ---- WORK ----
+function renderWork() { renderWorkOkr(); renderWorkProjects(); renderWorkTasks(); renderWorkMeetings(); renderWorkReview(); }
+
+function renderWorkOkr() {
+  let html = '';
+  S.okrs.forEach(o => {
+    let krs = o.krs.map(kr => {
+      const pct = Math.min(Math.round(kr.current/kr.target*100),100);
+      return `<tr>
+        <td contenteditable="true" onblur="updateKr(${o.id},${kr.id},'name',this.textContent)">${kr.name}</td>
+        <td>${kr.target}</td>
+        <td contenteditable="true" onblur="updateKrNum(${o.id},${kr.id},this.textContent)">${kr.current}</td>
+        <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill accent" style="width:${pct}%"></div></div><span style="font-size:12px">${pct}%</span></div></td>
+        <td><span class="badge badge-${kr.confidence}">${kr.confidence==='green'?'有信心':kr.confidence==='yellow'?'有风险':'危险'}</span></td>
+      </tr>`;
+    }).join('');
+    html += `<div class="card"><div class="card-header"><h3>O: ${o.objective}</h3></div><table><thead><tr><th>关键结果</th><th>目标值</th><th>当前值</th><th>进度</th><th>信心</th></tr></thead><tbody>${krs}</tbody></table></div>`;
+  });
+  html += `<button class="btn btn-primary" onclick="addOkr()">+ 添加目标</button>`;
+  document.getElementById('sub-work-okr').innerHTML = html;
+}
+function updateKr(oid,krid,f,v){ const o=S.okrs.find(x=>x.id===oid); if(o){const kr=o.krs.find(k=>k.id===krid); if(kr){kr[f]=v; saveState();}} }
+function updateKrNum(oid,krid,v){ const o=S.okrs.find(x=>x.id===oid); if(o){const kr=o.krs.find(k=>k.id===krid); if(kr){kr.current=parseFloat(v)||0; saveState(); renderWorkOkr();}} }
+function addOkr() {
+  showModal(`<h3>添加OKR目标</h3>
+    <div class="form-group"><label>目标 (Objective)</label><input id="m-obj"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveOkr()">保存</button></div>`);
+}
+function saveOkr() {
+  S.okrs.push({ id:uid(), objective:document.getElementById('m-obj').value, krs:[] });
+  saveState(); closeModal(); renderWorkOkr();
+}
+
+function renderWorkProjects() {
+  let rows = S.projects.map(p => `<tr>
+    <td contenteditable="true" onblur="updateProj(${p.id},'name',this.textContent)">${p.name}</td>
+    <td>${p.role}</td>
+    <td>${statusBadge(p.status)}</td>
+    <td contenteditable="true" onblur="updateProj(${p.id},'next',this.textContent)">${p.next}</td>
+    <td>${p.deadline}</td>
+    <td>${riskTag(p.risk)}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="delProj(${p.id})">删除</button></td>
+  </tr>`).join('');
+  document.getElementById('sub-work-projects').innerHTML = `
+    <div class="card"><div class="card-header"><h3>项目跟踪</h3><button class="btn btn-primary btn-sm" onclick="addProject()">+ 添加项目</button></div>
+    <div class="table-wrap"><table><thead><tr><th>项目</th><th>角色</th><th>状态</th><th>下一节点</th><th>截止</th><th>风险</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function updateProj(id,f,v){ const p=S.projects.find(x=>x.id===id); if(p){p[f]=v; saveState();} }
+function delProj(id){ S.projects=S.projects.filter(p=>p.id!==id); saveState(); renderWorkProjects(); }
+function addProject() {
+  showModal(`<h3>添加项目</h3>
+    <div class="form-group"><label>项目名称</label><input id="m-name"></div>
+    <div class="form-group"><label>角色</label><select id="m-role"><option>负责人</option><option>参与者</option><option>观察者</option></select></div>
+    <div class="form-group"><label>状态</label><select id="m-status"><option>进行中</option><option>等待中</option><option>受阻</option><option>已完成</option></select></div>
+    <div class="form-group"><label>下一节点</label><input id="m-next"></div>
+    <div class="form-group"><label>截止日期</label><input type="date" id="m-deadline"></div>
+    <div class="form-group"><label>风险等级</label><select id="m-risk"><option>低</option><option>中</option><option>高</option></select></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveProject()">保存</button></div>`);
+}
+function saveProject() {
+  S.projects.push({ id:uid(), name:document.getElementById('m-name').value, role:document.getElementById('m-role').value, status:document.getElementById('m-status').value, next:document.getElementById('m-next').value, deadline:document.getElementById('m-deadline').value, risk:document.getElementById('m-risk').value });
+  saveState(); closeModal(); renderWorkProjects();
+}
+
+function renderWorkTasks() {
+  let rows = S.tasks.map(t => `<tr>
+    <td><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${t.id})"></td>
+    <td style="${t.done?'text-decoration:line-through;color:var(--text3)':''}" contenteditable="true" onblur="updateTask(${t.id},'name',this.textContent)">${t.name}</td>
+    <td>${priorityTag(t.priority)}</td>
+    <td>${t.time}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="delTask(${t.id})">删除</button></td>
+  </tr>`).join('');
+  const done = S.tasks.filter(t=>t.done).length;
+  document.getElementById('sub-work-tasks').innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-value">${S.tasks.length}</div><div class="stat-label">总任务</div></div>
+      <div class="stat-card"><div class="stat-value">${done}</div><div class="stat-label">已完成</div></div>
+      <div class="stat-card"><div class="stat-value">${S.tasks.length-done}</div><div class="stat-label">待完成</div></div>
+    </div>
+    <div class="card"><div class="card-header"><h3>本周任务</h3><button class="btn btn-primary btn-sm" onclick="addTask()">+ 添加任务</button></div>
+    <table><thead><tr><th></th><th>任务</th><th>优先级</th><th>预估时间</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function toggleTask(id){ const t=S.tasks.find(x=>x.id===id); if(t){t.done=!t.done; saveState(); renderWorkTasks(); renderDashboard();} }
+function updateTask(id,f,v){ const t=S.tasks.find(x=>x.id===id); if(t){t[f]=v; saveState();} }
+function delTask(id){ S.tasks=S.tasks.filter(t=>t.id!==id); saveState(); renderWorkTasks(); }
+function addTask() {
+  showModal(`<h3>添加任务</h3>
+    <div class="form-group"><label>任务名称</label><input id="m-name"></div>
+    <div class="form-group"><label>优先级</label><select id="m-pri"><option>高</option><option>中</option><option>低</option></select></div>
+    <div class="form-group"><label>预估时间</label><input id="m-time" placeholder="如 2h"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveTask()">保存</button></div>`);
+}
+function saveTask() {
+  S.tasks.push({ id:uid(), name:document.getElementById('m-name').value, priority:document.getElementById('m-pri').value, time:document.getElementById('m-time').value, done:false });
+  saveState(); closeModal(); renderWorkTasks();
+}
+
+function renderWorkMeetings() {
+  let html = '';
+  S.meetings.forEach(m => {
+    let acts = m.actions.map(a => `<div style="font-size:12px;padding:4px 0">📌 ${a.item} → ${a.who} (${a.deadline})</div>`).join('');
+    html += `<div class="card">
+      <div class="card-header"><h3>${m.title}</h3><span style="font-size:12px;color:var(--text3)">${m.date} | ${m.duration} | ${m.people}</span></div>
+      <div style="font-size:13px;margin-bottom:8px"><strong>讨论要点：</strong>${m.points}</div>
+      <div style="font-size:13px;margin-bottom:8px"><strong>决策：</strong>${m.decisions}</div>
+      <div style="font-size:13px"><strong>Action Items：</strong>${acts}</div>
+    </div>`;
+  });
+  html += `<button class="btn btn-primary" onclick="addMeeting()">+ 添加会议记录</button>`;
+  document.getElementById('sub-work-meetings').innerHTML = html;
+}
+function addMeeting() {
+  showModal(`<h3>添加会议记录</h3>
+    <div class="form-group"><label>会议主题</label><input id="m-title"></div>
+    <div class="form-group"><label>日期</label><input type="date" id="m-date"></div>
+    <div class="form-group"><label>参与人</label><input id="m-people"></div>
+    <div class="form-group"><label>时长</label><input id="m-dur" placeholder="如 30min"></div>
+    <div class="form-group"><label>讨论要点</label><textarea id="m-points"></textarea></div>
+    <div class="form-group"><label>决策事项</label><textarea id="m-decisions"></textarea></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveMeeting()">保存</button></div>`);
+}
+function saveMeeting() {
+  S.meetings.push({ id:uid(), title:document.getElementById('m-title').value, date:document.getElementById('m-date').value, people:document.getElementById('m-people').value, duration:document.getElementById('m-dur').value, points:document.getElementById('m-points').value, decisions:document.getElementById('m-decisions').value, actions:[] });
+  saveState(); closeModal(); renderWorkMeetings();
+}
+
+function renderWorkReview() {
+  const r = S.workReview;
+  document.getElementById('sub-work-review').innerHTML = `
+    <div class="card"><h3 style="margin-bottom:16px">周复盘</h3>
+      <div class="review-section"><h4>本周完成</h4><textarea onblur="S.workReview.completed=this.value;saveState()">${r.completed}</textarea></div>
+      <div class="review-section"><h4>本周未完成（原因）</h4><textarea onblur="S.workReview.uncompleted=this.value;saveState()">${r.uncompleted}</textarea></div>
+      <div class="review-section"><h4>本周最大收获</h4><textarea onblur="S.workReview.gain=this.value;saveState()">${r.gain}</textarea></div>
+      <div class="review-section"><h4>下周重点</h4><textarea onblur="S.workReview.nextWeek=this.value;saveState()">${r.nextWeek}</textarea></div>
+    </div>`;
+}
+
+// ---- LIFE ----
+function renderLife() { renderLifeHealth(); renderLifeExercise(); renderLifeDiet(); renderLifeSocial(); renderLifeTravel(); renderLifeRitual(); }
+
+function renderLifeHealth() {
+  const h = S.health;
+  let checks = S.healthChecks.map(c => `<tr>
+    <td>${c.name}</td><td>${c.freq}</td><td>${c.last}</td><td>${c.next}</td>
+  </tr>`).join('');
+  document.getElementById('sub-life-health').innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-value">${h.weight}<span style="font-size:14px">kg</span></div><div class="stat-label">体重 (目标 ${h.weightGoal}kg)</div></div>
+      <div class="stat-card"><div class="stat-value">${h.fat}<span style="font-size:14px">%</span></div><div class="stat-label">体脂率 (目标 ${h.fatGoal}%)</div></div>
+      <div class="stat-card"><div class="stat-value">${h.bmi}</div><div class="stat-label">BMI</div></div>
+      <div class="stat-card"><div class="stat-value">${h.hr}<span style="font-size:14px">bpm</span></div><div class="stat-label">静息心率</div></div>
+      <div class="stat-card"><div class="stat-value">${h.sleep}<span style="font-size:14px">h</span></div><div class="stat-label">平均睡眠</div></div>
+    </div>
+    <div class="card"><h3 style="margin-bottom:12px">更新健康数据</h3>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px">
+        <div class="form-group"><label>体重(kg)</label><input type="number" step="0.1" value="${h.weight}" onchange="S.health.weight=+this.value;saveState();renderLifeHealth()"></div>
+        <div class="form-group"><label>体脂(%)</label><input type="number" step="0.1" value="${h.fat}" onchange="S.health.fat=+this.value;saveState();renderLifeHealth()"></div>
+        <div class="form-group"><label>心率(bpm)</label><input type="number" value="${h.hr}" onchange="S.health.hr=+this.value;saveState();renderLifeHealth()"></div>
+        <div class="form-group"><label>睡眠(h)</label><input type="number" step="0.1" value="${h.sleep}" onchange="S.health.sleep=+this.value;saveState();renderLifeHealth()"></div>
+        <div class="form-group"><label>BMI</label><input type="number" step="0.1" value="${h.bmi}" onchange="S.health.bmi=+this.value;saveState();renderLifeHealth()"></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-header"><h3>年度健康检查</h3></div>
+    <table><thead><tr><th>项目</th><th>频率</th><th>上次</th><th>下次</th></tr></thead><tbody>${checks}</tbody></table></div>`;
+}
+
+function renderLifeExercise() {
+  let rows = S.exercises.map(e => `<tr>
+    <td>${e.date}</td>
+    <td>${e.type}</td>
+    <td>${e.duration}</td>
+    <td><span class="badge badge-${e.intensity==='高'?'red':e.intensity==='中'?'yellow':'green'}">${e.intensity}</span></td>
+    <td contenteditable="true" onblur="updateEx(${e.id},'note',this.textContent)">${e.note}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="delEx(${e.id})">删除</button></td>
+  </tr>`).join('');
+  let goals = S.exerciseGoals.map(g => `<tr>
+    <td>${g.name}</td><td>${g.current}</td><td>${g.target}</td>
+  </tr>`).join('');
+  document.getElementById('sub-life-exercise').innerHTML = `
+    <div class="card"><div class="card-header"><h3>运动记录</h3><button class="btn btn-primary btn-sm" onclick="addExercise()">+ 添加</button></div>
+    <table><thead><tr><th>日期</th><th>类型</th><th>时长</th><th>强度</th><th>备注</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card"><h3 style="margin-bottom:12px">运动目标</h3>
+    <table><thead><tr><th>目标</th><th>当前</th><th>目标值</th></tr></thead><tbody>${goals}</tbody></table></div>`;
+}
+function updateEx(id,f,v){ const e=S.exercises.find(x=>x.id===id); if(e){e[f]=v; saveState();} }
+function delEx(id){ S.exercises=S.exercises.filter(e=>e.id!==id); saveState(); renderLifeExercise(); }
+function addExercise() {
+  showModal(`<h3>添加运动记录</h3>
+    <div class="form-group"><label>日期</label><input id="m-date" placeholder="如 06-05"></div>
+    <div class="form-group"><label>类型</label><select id="m-type"><option>跑步</option><option>力量训练</option><option>瑜伽</option><option>游泳</option><option>骑行</option><option>其他</option></select></div>
+    <div class="form-group"><label>时长</label><input id="m-dur" placeholder="如 30min"></div>
+    <div class="form-group"><label>强度</label><select id="m-int"><option>低</option><option>中</option><option>高</option></select></div>
+    <div class="form-group"><label>备注</label><input id="m-note"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveExercise()">保存</button></div>`);
+}
+function saveExercise() {
+  S.exercises.push({ id:uid(), date:document.getElementById('m-date').value, type:document.getElementById('m-type').value, duration:document.getElementById('m-dur').value, intensity:document.getElementById('m-int').value, note:document.getElementById('m-note').value });
+  saveState(); closeModal(); renderLifeExercise();
+}
+
+function renderLifeDiet() {
+  let principles = S.dietPrinciples.map((p,i) => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="color:var(--green)">✓</span><span style="font-size:13px">${p}</span></div>`).join('');
+  let weeks = S.dietWeeks.map(w => `<tr><td>${w.week}</td><td>${w.eatOut}</td><td>${w.delivery}</td><td>${w.eatOut+w.delivery<=3?'✅':'⚠️'}</td></tr>`).join('');
+  document.getElementById('sub-life-diet').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div class="card"><h3 style="margin-bottom:12px">饮食原则</h3>${principles}</div>
+      <div class="card"><h3 style="margin-bottom:12px">本周外食/外卖控制</h3>
+        <table><thead><tr><th>周次</th><th>外食</th><th>外卖</th><th>评价</th></tr></thead><tbody>${weeks}</tbody></table>
+      </div>
+    </div>
+    <div class="card"><h3 style="margin-bottom:12px">今日饮食记录</h3>
+      <div id="meal-log"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <input id="meal-input" style="flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px" placeholder="记录一餐，如：午餐 - 鸡胸肉沙拉 + 全麦面包">
+        <button class="btn btn-primary" onclick="addMeal()">记录</button>
+      </div>
+      <div id="meal-list" style="margin-top:12px"></div>
+    </div>`;
+  renderMeals();
+}
+let todayMeals = JSON.parse(localStorage.getItem('pms_meals')||'[]');
+function renderMeals() {
+  const el = document.getElementById('meal-list'); if(!el) return;
+  el.innerHTML = todayMeals.map((m,i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${m}</span><button class="btn btn-sm btn-danger" onclick="todayMeals.splice(${i},1);localStorage.setItem('pms_meals',JSON.stringify(todayMeals));renderMeals()">删除</button></div>`).join('');
+}
+function addMeal() {
+  const v = document.getElementById('meal-input').value; if(!v) return;
+  todayMeals.push(v); localStorage.setItem('pms_meals',JSON.stringify(todayMeals));
+  document.getElementById('meal-input').value = ''; renderMeals();
+}
+
+function renderLifeSocial() {
+  let rows = S.socials.map(s => `<tr>
+    <td contenteditable="true" onblur="updateSoc(${s.id},'who',this.textContent)" style="font-weight:500">${s.who}</td>
+    <td>${s.lastContact}</td>
+    <td contenteditable="true" onblur="updateSoc(${s.id},'plan',this.textContent)">${s.plan}</td>
+    <td contenteditable="true" onblur="updateSoc(${s.id},'note',this.textContent)">${s.note}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="delSoc(${s.id})">删除</button></td>
+  </tr>`).join('');
+  document.getElementById('sub-life-social').innerHTML = `
+    <div class="card"><div class="card-header"><h3>重要关系维护</h3><button class="btn btn-primary btn-sm" onclick="addSocial()">+ 添加</button></div>
+    <table><thead><tr><th>对象</th><th>上次联系</th><th>计划行动</th><th>备注</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function updateSoc(id,f,v){ const s=S.socials.find(x=>x.id===id); if(s){s[f]=v; saveState();} }
+function delSoc(id){ S.socials=S.socials.filter(s=>s.id!==id); saveState(); renderLifeSocial(); }
+function addSocial() {
+  showModal(`<h3>添加社交关系</h3>
+    <div class="form-group"><label>对象</label><input id="m-who"></div>
+    <div class="form-group"><label>上次联系</label><input id="m-last" placeholder="如 06-01"></div>
+    <div class="form-group"><label>计划行动</label><input id="m-plan"></div>
+    <div class="form-group"><label>备注</label><input id="m-note"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveSocial()">保存</button></div>`);
+}
+function saveSocial() {
+  S.socials.push({ id:uid(), who:document.getElementById('m-who').value, lastContact:document.getElementById('m-last').value, plan:document.getElementById('m-plan').value, note:document.getElementById('m-note').value });
+  saveState(); closeModal(); renderLifeSocial();
+}
+
+function renderLifeTravel() {
+  let rows = S.travels.map(t => {
+    const stMap = {'已完成':'green','计划中':'yellow','构想中':'blue'};
+    return `<tr>
+      <td contenteditable="true" onblur="updateTrav(${t.id},'dest',this.textContent)" style="font-weight:500">${t.dest}</td>
+      <td>${t.time}</td><td>${t.days}天</td><td>${money(t.budget)}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td contenteditable="true" onblur="updateTrav(${t.id},'note',this.textContent)">${t.note}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="delTrav(${t.id})">删除</button></td>
+    </tr>`;
+  }).join('');
+  const totalBudget = S.travels.filter(t=>t.status!=='已完成').reduce((s,t)=>s+t.budget,0);
+  document.getElementById('sub-life-travel').innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-value">${S.travels.filter(t=>t.status==='已完成').length}</div><div class="stat-label">已完成旅行</div></div>
+      <div class="stat-card"><div class="stat-value">${S.travels.filter(t=>t.status==='计划中').length}</div><div class="stat-label">计划中</div></div>
+      <div class="stat-card"><div class="stat-value">${money(totalBudget)}</div><div class="stat-label">预计花费</div></div>
+    </div>
+    <div class="card"><div class="card-header"><h3>旅行计划</h3><button class="btn btn-primary btn-sm" onclick="addTravel()">+ 添加</button></div>
+    <div class="table-wrap"><table><thead><tr><th>目的地</th><th>时间</th><th>天数</th><th>预算</th><th>状态</th><th>备注</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function updateTrav(id,f,v){ const t=S.travels.find(x=>x.id===id); if(t){t[f]=v; saveState();} }
+function delTrav(id){ S.travels=S.travels.filter(t=>t.id!==id); saveState(); renderLifeTravel(); }
+function addTravel() {
+  showModal(`<h3>添加旅行计划</h3>
+    <div class="form-group"><label>目的地</label><input id="m-dest"></div>
+    <div class="form-group"><label>计划时间</label><input id="m-time" placeholder="如 2026-08"></div>
+    <div class="form-group"><label>天数</label><input type="number" id="m-days"></div>
+    <div class="form-group"><label>预算 (元)</label><input type="number" id="m-budget"></div>
+    <div class="form-group"><label>状态</label><select id="m-status"><option>构想中</option><option>计划中</option><option>已完成</option></select></div>
+    <div class="form-group"><label>备注</label><input id="m-note"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveTravel()">保存</button></div>`);
+}
+function saveTravel() {
+  S.travels.push({ id:uid(), dest:document.getElementById('m-dest').value, time:document.getElementById('m-time').value, days:+document.getElementById('m-days').value, budget:+document.getElementById('m-budget').value, status:document.getElementById('m-status').value, note:document.getElementById('m-note').value });
+  saveState(); closeModal(); renderLifeTravel();
+}
+
+function renderLifeRitual() {
+  let items = S.rituals.map(r => `
+    <div class="card" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><h3 style="font-size:15px">${r.name}</h3><p style="font-size:12px;color:var(--text3);margin-top:2px">${r.time}</p></div>
+      </div>
+      <p style="font-size:13px;margin-top:8px;color:var(--text2)">${r.content}</p>
+    </div>`).join('');
+  document.getElementById('sub-life-ritual').innerHTML = `
+    <div class="card"><div class="card-header"><h3>个人仪式与充电</h3><button class="btn btn-primary btn-sm" onclick="addRitual()">+ 添加</button></div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:16px">持续输出需要持续输入。定期给自己充电，保持生活的热情和能量。</p></div>
+    ${items}
+    <div class="card"><h3 style="margin-bottom:12px">本月想做的一件"无用之事"</h3>
+      <textarea style="width:100%;min-height:60px;border:1px solid var(--border);border-radius:7px;padding:12px;font-size:13px;font-family:inherit;resize:vertical" placeholder="示例：去一家没去过的咖啡馆待一下午，什么都不做。" onblur="localStorage.setItem('pms_fun',this.value)">${localStorage.getItem('pms_fun')||''}</textarea>
+    </div>`;
+}
+function addRitual() {
+  showModal(`<h3>添加个人仪式</h3>
+    <div class="form-group"><label>名称</label><input id="m-name"></div>
+    <div class="form-group"><label>时间</label><input id="m-time" placeholder="如 7:00-7:30"></div>
+    <div class="form-group"><label>内容</label><textarea id="m-content"></textarea></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveRitual()">保存</button></div>`);
+}
+function saveRitual() {
+  S.rituals.push({ id:uid(), name:document.getElementById('m-name').value, time:document.getElementById('m-time').value, content:document.getElementById('m-content').value });
+  saveState(); closeModal(); renderLifeRitual();
+}
+
+// ============ INIT ============
+document.getElementById('today-date').textContent = new Date().toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric', weekday:'long' });
+renderDashboard();
+</script>
+</body>
+</html>
